@@ -30,8 +30,14 @@ export function mount(doc=globalThis.document){
  for(const [key,label] of palettes)select.add(new Option(label,key));
  form.elements.date.value=ymd();
  let artwork=null,valid=false,serial=0;
- const clear=()=>{serial++;valid=false;save.disabled=true};
- form.addEventListener('input',clear); form.addEventListener('change',clear);
+ const clear=(message='')=>{
+  serial++;valid=false;save.disabled=true;canvas.hidden=true;
+  canvas.setAttribute('aria-label','인증서 미리보기');
+  ctx?.clearRect(0,0,canvas.width,canvas.height);
+  status.textContent=message;
+ };
+ const fieldsChanged=()=>clear('입력값을 바꿨습니다. 미리보기를 다시 만들어 주세요.');
+ form.addEventListener('input',fieldsChanged); form.addEventListener('change',fieldsChanged);
  function drawName(value){
   let size=82;ctx.textAlign='center';ctx.textBaseline='alphabetic';
   const apply=n=>{ctx.font='700 '+n+'px "Batang","Noto Serif KR",serif';size=n;};
@@ -71,7 +77,7 @@ export function mount(doc=globalThis.document){
    canvas.setAttribute('aria-label',value+' 우수기업 인증서 미리보기 · '+selected[1]+' · 발급되지 않음');
    canvas.hidden=false;save.disabled=false;valid=true;
    status.textContent='미리보기를 만들었습니다. 번호는 배정되지 않았습니다.';
-  }catch{artwork=null;status.textContent='서식 이미지를 불러오지 못했습니다. 다시 시도해 주세요.';}
+  }catch{if(id!==serial||admin.hidden)return;artwork=null;status.textContent='서식 이미지를 불러오지 못했습니다. 다시 시도해 주세요.';}
  });
  save.addEventListener('click',()=>{
   if(!valid||!admin||admin.hidden)return;
