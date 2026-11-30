@@ -526,27 +526,12 @@
 
 .preview-set.exporting.landscape .ncc-seal{top:29.3%}
 
-/* REF-NCC-PRINT-SPECS-20261130-KST · vendor JPG output */
+/* REF-NCC-PRINT-PRESERVE-20261130-KST */
 .print-guide-choice{display:flex;align-items:center;gap:.55rem;color:#124438;min-height:44px}
 .print-guide-choice input{width:18px;height:18px;accent-color:#126451}
-.preview-set:is(.print-proof,.exporting).landscape .business-card{border:0;box-shadow:none}
-.preview-set:is(.print-proof,.exporting).landscape .card-logo{left:7%;top:12%;height:16%}
-.preview-set:is(.print-proof,.exporting).landscape .active-badge{top:12%;right:16%}
-.preview-set:is(.print-proof,.exporting).landscape .gold-chip{top:12%;right:7%}
-.preview-set:is(.print-proof,.exporting).landscape .front-copy{left:7%;top:30%;width:43%}
-.preview-set:is(.print-proof,.exporting).landscape .front-copy h3{font-size:5.65cqw;overflow-wrap:anywhere}
-.preview-set:is(.print-proof,.exporting).landscape .center-identity{overflow-wrap:anywhere}
-.preview-set:is(.print-proof,.exporting).landscape .ncc-seal{top:29%;height:21.5%}
-.preview-set:is(.print-proof,.exporting).landscape .member-panel{right:7%;bottom:13%;width:43%;padding:2%;word-break:normal}
-.preview-set:is(.print-proof,.exporting).landscape .member-panel dd{overflow:visible;white-space:normal;overflow-wrap:anywhere}
-.preview-set:is(.print-proof,.exporting).landscape .card-footer-line{left:7%;bottom:12%}
-.preview-set:is(.print-proof,.exporting).landscape .back-topline{top:12%;left:7%;right:7%}
-.preview-set:is(.print-proof,.exporting).landscape .secure-band{top:17.5%;height:22.5%;left:7%;right:7%}
-.preview-set:is(.print-proof,.exporting).landscape .benefit-showcase{left:7%;right:29%;top:44%;bottom:17%;gap:5%}
-.preview-set:is(.print-proof,.exporting).landscape .verification-block{right:7%;bottom:12%;width:19%}
-.preview-set:is(.print-proof,.exporting).landscape .copyright{left:7%;bottom:12%}
-.preview-set.print-proof:not(.exporting).landscape .business-card::after{display:block;content:"";position:absolute;inset:0;border:2px solid #65bfff;z-index:8;pointer-events:none}
-.preview-set.print-proof:not(.exporting).landscape .trim-guide{display:block;inset:1.923% 1.087%;border:1px solid #ff7575}
-.preview-set.print-proof:not(.exporting).landscape .safe-guide{display:block;inset:11.538% 6.522%;border:1px dashed #fff2ac}
-
-.preview-set:is(.print-proof,.exporting).landscape .secure-band-head span{overflow:visible;text-overflow:clip;font-weight:600;line-height:1.3}
+.preview-set.print-proof:not(.exporting) .business-card::after{display:block;content:"";position:absolute;inset:0;border:2px solid #65bfff;z-index:8;pointer-events:none}
+.preview-set.print-proof:not(.exporting) .trim-guide{display:block;inset:1.923% 1.087%;border:1px solid #ff7575}
+.preview-set.print-proof:not(.exporting) .safe-guide{display:block;inset:11.538% 6.522%;border:1px dashed #fff2ac}
+.print-output-preview{display:block;max-width:100%;height:auto;margin:10px auto;box-shadow:0 5px 20px #002b2533}
+.print-output-preview[hidden]{display:none}
+.print-output-preview svg{display:block;width:100%;height:auto}
