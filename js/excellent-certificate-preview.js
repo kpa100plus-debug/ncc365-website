@@ -47,6 +47,22 @@ export function enlargePreviewSeal(ctx,doc,artwork,width,height){
  pen.fillRect(0,0,162,162);
  ctx.drawImage(patch,791,1221);
 }
+// The old footer wording is baked into the stored proof. Blend only its text band into
+// the surrounding original background, leaving the watermark on the stamp untouched.
+export function removeLegacyPreviewFooter(ctx,width,height){
+ if(width!==1055||height!==1491)return;
+ const left=350,top=1397,w=355,h=40;
+ const patch=ctx.getImageData(left,top,w,h),data=patch.data;
+ for(let y=1;y<h-1;y++){
+  const t=y/(h-1),vertical=Math.min(1,y/5,(h-1-y)/5);
+  for(let x=0;x<w;x++){
+   const weight=vertical*Math.min(1,x/20,(w-1-x)/20);
+   const i=(y*w+x)*4,upper=x*4,lower=((h-1)*w+x)*4;
+   for(let k=0;k<3;k++)data[i+k]=data[i+k]*(1-weight)+(data[upper+k]*(1-t)+data[lower+k]*t)*weight;
+  }
+ }
+ ctx.putImageData(patch,left,top);
+}
 const ymd=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
 export function mount(doc=globalThis.document){
  const form=doc?.querySelector('#excellent-form');if(!form)return;
@@ -110,6 +126,7 @@ export function mount(doc=globalThis.document){
    ctx.clearRect(0,0,canvas.width,canvas.height);
    ctx.drawImage(artwork,0,0,canvas.width,canvas.height);
    enlargePreviewSeal(ctx,doc,artwork,canvas.width,canvas.height);
+   removeLegacyPreviewFooter(ctx,canvas.width,canvas.height);
    const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
    if(selected[0]!=='plum')tintBackground(pixels.data,selected[2],canvas.width,canvas.height);
    ctx.putImageData(pixels,0,0);
@@ -122,10 +139,10 @@ export function mount(doc=globalThis.document){
    const previewNumber=doc.querySelector('#excellent-number-result')?.dataset.previewNumber??'';
    if(/^NCC-EC-20\d{2}-\d{4}$/.test(previewNumber)&&previewNumber.slice(7,11)===date.slice(0,4)){
     ctx.font='600 31px "Batang","Noto Serif KR",serif';
-    ctx.fillText('인증번호(예정): '+previewNumber,528,122,620);
+    ctx.fillText('인증번호 : '+previewNumber,528,122,620);
    }
-   if(sealStatus)sealStatus.textContent='공식 직인 자동 적용 · 미발급 미리보기';
-   canvas.setAttribute('aria-label',(validName?value+' ':'')+'우수기업 인증서 미리보기 · '+selected[1]+' · 발급되지 않음');
+   if(sealStatus)sealStatus.textContent='공식 직인 자동 적용';
+   canvas.setAttribute('aria-label',(validName?value+' ':'')+'우수기업 인증서 미리보기 · '+selected[1]);
    canvas.hidden=false;
    valid=validName&&validDate&&form.checkValidity();
    save.disabled=!valid;
