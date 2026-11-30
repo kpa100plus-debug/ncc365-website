@@ -1,4 +1,4 @@
-import { getAuth } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 export const palettes=[
  ['plum','자두 · 샴페인 골드',[41,9,30]],
  ['navy','미드나잇 네이비',[8,21,43]],
@@ -33,14 +33,31 @@ export function tintBackground(data,target,width,height){
  }
 }
 // Enlarge the already-watermarked seal on the protected preview, not a raw seal asset.
+export function cleanSealCenter(ctx){
+ const left=28,top=47,w=65,h=28;
+ const patch=ctx.getImageData(left,top,w,h),d=patch.data;
+ for(let y=1;y<h-1;y++)for(let x=0;x<w;x++){
+  const edge=Math.min(1,x/4,(w-1-x)/4,y/3,(h-1-y)/3);
+  const i=(y*w+x)*4;
+  for(let c=0;c<3;c++)d[i+c]=d[i+c]*(1-edge)+[53,17,38][c]*edge;
+ }
+ ctx.putImageData(patch,left,top);
+}
 export function enlargePreviewSeal(ctx,doc,artwork,width,height){
  if(width!==1055||height!==1491||artwork.width!==1055||artwork.height!==1491)return;
  const patch=doc.createElement('canvas');
  patch.width=patch.height=162;
+ const original=doc.createElement('canvas');
+ original.width=original.height=120;
+ const base=original.getContext('2d',{willReadFrequently:true});
+ if(!base)return;
+ base.drawImage(artwork,812,1250,120,120,0,0,120,120);
+ cleanSealCenter(base);
+ ctx.drawImage(original,812,1250);
  const pen=patch.getContext('2d');
  if(!pen)return;
  pen.imageSmoothingQuality='high';
- pen.drawImage(artwork,812,1250,120,120,0,0,162,162);
+ pen.drawImage(original,0,0,162,162);
  const edge=pen.createRadialGradient(81,81,72,81,81,81);
  edge.addColorStop(0,'#fff');edge.addColorStop(1,'#ffffff00');
  pen.globalCompositeOperation='destination-in';pen.fillStyle=edge;
@@ -48,7 +65,7 @@ export function enlargePreviewSeal(ctx,doc,artwork,width,height){
  ctx.drawImage(patch,791,1221);
 }
 // The old footer wording is baked into the stored proof. Blend only its text band into
-// the surrounding original background, leaving the watermark on the stamp untouched.
+// the surrounding original background, leaving the rest of the image intact.
 export function removeLegacyPreviewFooter(ctx,width,height){
  if(width!==1055||height!==1491)return;
  const left=350,top=1397,w=355,h=40;
@@ -73,24 +90,43 @@ export function mount(doc=globalThis.document){
  form.elements.date.value=ymd();
  const panel=form.closest('details');
  let sourcePromise=null,valid=false,serial=0,timer,loadedImage=null;
+ const retry=doc.querySelector('#excellent-retry');
  const sealStatus=doc.querySelector('#excellent-seal-status');
  const disableSave=()=>{valid=false;save.disabled=true;};
  const cancel=()=>{serial++;clearTimeout(timer);disableSave();};
  const active=()=>admin&&!admin.hidden&&ctx&&(!panel||panel.open);
  function clearSource(){
   sourcePromise=null;
-  loadedImage?.close();loadedImage=null;
+  loadedImage?.close?.();loadedImage=null;
  }
  function imageSource(){
   if(!sourcePromise){
    const task=(async()=>{
-    const user=getAuth().currentUser;
+    const auth=getAuth();
+    await auth.authStateReady();
+    const user=auth.currentUser;
     if(!user)throw Error('LOGIN_REQUIRED');
-    const res=await fetch('/api/certificate-ledger/preview-base',{cache:'no-store',
-     headers:{authorization:'Bearer '+await user.getIdToken()}});
-    if(!res.ok||res.headers.get('content-type')!=='image/png')throw Error('PREVIEW_UNAVAILABLE');
-    const img=await createImageBitmap(await res.blob());
-    if(admin.hidden||getAuth().currentUser!==user){img.close();throw Error('LOGIN_CHANGED');}
+    let res=null;
+    for(let attempt=0;attempt<3;attempt++){
+     if(admin.hidden||auth.currentUser!==user)throw Error('LOGIN_CHANGED');
+     try{
+      res=await fetch('/api/certificate-ledger/preview-base',{cache:'no-store',signal:AbortSignal.timeout(7500),
+       headers:{authorization:'Bearer '+await user.getIdToken(attempt===1&&res?.status===401)}});
+     }catch{res=null;}
+     if(res?.ok)break;
+     if(res?.status===403)break;
+     if(attempt<2)await new Promise(resolve=>setTimeout(resolve,400*(attempt+1)));
+    }
+    if(!res?.ok||!res.headers.get('content-type')?.startsWith('image/png'))throw Error('PREVIEW_UNAVAILABLE');
+    const blob=await res.blob();
+    let img;
+    try{img=await createImageBitmap(blob);}
+    catch{
+     const url=URL.createObjectURL(blob);
+     try{img=new Image(); img.src=url; await img.decode();}
+     finally{URL.revokeObjectURL(url);}
+    }
+    if(admin.hidden||getAuth().currentUser!==user){img.close?.();throw Error('LOGIN_CHANGED');}
     loadedImage=img;return img;
    })();
    sourcePromise=task;
@@ -144,15 +180,16 @@ export function mount(doc=globalThis.document){
    if(sealStatus)sealStatus.textContent='공식 직인 자동 적용';
    canvas.setAttribute('aria-label',(validName?value+' ':'')+'우수기업 인증서 미리보기 · '+selected[1]);
    canvas.hidden=false;
+   if(retry)retry.hidden=true;
    valid=validName&&validDate&&form.checkValidity();
    save.disabled=!valid;
    const message=valid?'':'기업명과 인증일을 입력하면 미리보기를 저장할 수 있습니다.';
    if(status.textContent!==message)status.textContent=message;
   }catch{
    if(id!==serial||!active())return;
-   canvas.hidden=true;
+   if(retry)retry.hidden=false;
    if(sealStatus)sealStatus.textContent='서버에서 공식 직인을 불러오지 못했습니다.';
-   status.textContent='미리보기 영역을 다시 열어 주세요.';
+   status.textContent='미리보기를 다시 불러올 수 있습니다.';
   }
  }
  panel?.addEventListener('toggle',()=>{if(panel.open)void render();else cancel();});
@@ -161,6 +198,8 @@ export function mount(doc=globalThis.document){
   else if(panel?.open)void render();
  }).observe(admin,{attributes:true,attributeFilter:['hidden']});
 
+ retry?.addEventListener('click',()=>void render());
+ onAuthStateChanged(getAuth(),user=>{if(user&&active()&&!loadedImage)void render();});
  form.addEventListener('excellent-number-change',()=>void render());
  select.addEventListener('change',()=>void render());
  for(const field of [form.elements.name,form.elements.date]){
