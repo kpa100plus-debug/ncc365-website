@@ -32,6 +32,21 @@ export function tintBackground(data,target,width,height){
   }
  }
 }
+// Enlarge the already-watermarked seal on the protected preview, not a raw seal asset.
+export function enlargePreviewSeal(ctx,doc,artwork,width,height){
+ if(width!==1055||height!==1491||artwork.width!==1055||artwork.height!==1491)return;
+ const patch=doc.createElement('canvas');
+ patch.width=patch.height=162;
+ const pen=patch.getContext('2d');
+ if(!pen)return;
+ pen.imageSmoothingQuality='high';
+ pen.drawImage(artwork,812,1250,120,120,0,0,162,162);
+ const edge=pen.createRadialGradient(81,81,72,81,81,81);
+ edge.addColorStop(0,'#fff');edge.addColorStop(1,'#ffffff00');
+ pen.globalCompositeOperation='destination-in';pen.fillStyle=edge;
+ pen.fillRect(0,0,162,162);
+ ctx.drawImage(patch,791,1221);
+}
 const ymd=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
 export function mount(doc=globalThis.document){
  const form=doc?.querySelector('#excellent-form');if(!form)return;
@@ -94,6 +109,7 @@ export function mount(doc=globalThis.document){
    if(id!==serial||!active())return;
    ctx.clearRect(0,0,canvas.width,canvas.height);
    ctx.drawImage(artwork,0,0,canvas.width,canvas.height);
+   enlargePreviewSeal(ctx,doc,artwork,canvas.width,canvas.height);
    const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
    if(selected[0]!=='plum')tintBackground(pixels.data,selected[2],canvas.width,canvas.height);
    ctx.putImageData(pixels,0,0);
