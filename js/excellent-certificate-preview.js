@@ -39,7 +39,6 @@ export function mount(doc=globalThis.document){
  const canvas=doc.querySelector('#excellent-canvas'),select=doc.querySelector('#excellent-palette'),save=doc.querySelector('#excellent-download');
  const ctx=canvas.getContext('2d',{willReadFrequently:true});
  for(const [key,label] of palettes)select.add(new Option(label,key));
- const provisioning=new URLSearchParams(globalThis.location.search).get('mode')==='provision-excellent-preview';
  form.elements.date.value=ymd();
  const panel=form.closest('details');
  let sourcePromise=null,valid=false,serial=0,timer,loadedImage=null;
@@ -124,26 +123,6 @@ export function mount(doc=globalThis.document){
   else if(panel?.open)void render();
  }).observe(admin,{attributes:true,attributeFilter:['hidden']});
 
- if(provisioning){
-  const setup=doc.createElement('fieldset');
-  const caption=doc.createElement('legend');caption.textContent='관리자 전용 초기 연결';
-  const file=doc.createElement('input');file.type='file';file.accept='image/png';file.setAttribute('aria-label','서버 서식 초기 연결');
-  const apply=doc.createElement('button');apply.type='button';apply.textContent='서버 서식 연결';
-  setup.append(caption,file,apply);form.prepend(setup);
-  apply.addEventListener('click',async()=>{
-   if(!active()||!file.files?.[0]||apply.disabled)return;
-   apply.disabled=true;
-   try{
-    const user=getAuth().currentUser;if(!user)throw Error('LOGIN');
-    const r=await fetch('/api/certificate-ledger/preview-base',{method:'PUT',cache:'no-store',
-       headers:{authorization:'Bearer '+await user.getIdToken(),'content-type':'image/png'},body:file.files[0]});
-    file.value='';
-    if(!r.ok)throw Error('UPLOAD_FAILED');
-    setup.remove();clearSource();void render();
-   }catch{if(sealStatus)sealStatus.textContent='서버 서식 연결을 확인하지 못했습니다.';}
-   finally{apply.disabled=false;}
-  });
- }
  select.addEventListener('change',()=>void render());
  for(const field of [form.elements.name,form.elements.date]){
   field.addEventListener('input',()=>{cancel();timer=setTimeout(render,120);});
