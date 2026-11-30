@@ -10,7 +10,7 @@
   <meta name="robots" content="noindex,nofollow,noarchive">
   <title>NCC 센터 명함 자동제작 | 관리자</title>
   <link rel="stylesheet" href="css/platform.css?v=20260830-1">
-  <link rel="stylesheet" href="css/admin-business-cards.css?v=20261130-1">
+  <link rel="stylesheet" href="css/admin-business-cards.css?v=20261130-2">
 <link rel="icon" type="image/png" sizes="48x48" href="/images/ncc-icon20-48.png"><link rel="apple-touch-icon" sizes="180x180" href="/images/ncc-icon20-180.png"></head>
 <body data-page="admin-business-cards">
 <main id="mainContent" class="business-card-admin">
@@ -40,7 +40,7 @@
       <div class="fixed-format"><b>기본 디자인</b><span>가로형 92×52mm 작업 / 90×50mm 재단</span></div>
       <p id="formMessage" class="form-message" role="status" aria-live="polite"></p>
       <button class="preview-button" type="submit">명함 시안 새로 만들기</button>
-      <div class="print-spec"><b>인쇄 규격 자동검사</b><span>300dpi · 가로 1087×614px</span><span>작업선 92×52mm · 재단선 90×50mm · 안전선 안쪽 배치 · 가로형 전용</span><span>앞·뒤 JPG 개별 출력 · QR 판독영역 확보 · 테두리 재단 오차 주의</span><ul><li>내려받는 JPG는 300dpi RGB 인쇄 참고본입니다.</li><li>최종 인쇄 접수 전 AI 또는 인쇄소에서 전체 CMYK 변환, 모든 글자 윤곽선 처리, 이미지 300dpi를 확인하세요.</li><li>오버프린트 금지, CMY만 사용 금지, 누락 이미지 확인이 필요합니다.</li></ul></div>
+      <div class="print-spec"><b>인쇄소 제출 규격</b><span>CMYK JPG · 300dpi · 앞뒤 개별 1,087×614px</span><span>작업 92×52mm · 완성 90×50mm · 사방 도련 1mm</span><label class="print-guide-choice"><input type="checkbox" id="showPrintGuides"> 인쇄 배치와 작업선·재단선·안전선 보기</label><ul><li>배경은 작업선까지 채웁니다. 안내선은 JPG에 인쇄되지 않습니다.</li><li>글자·로고·QR은 재단선에서 5mm 안으로 배치합니다.</li><li>JPG는 한 장에 합쳐진 이미지입니다. AI 편집 파일이나 인쇄소 지정 색상 프로파일은 포함되지 않습니다.</li></ul></div>
     </form>
 
     <section class="preview-workspace" aria-labelledby="previewTitle">
@@ -93,13 +93,13 @@
           <small class="copyright">© NCC 365 · NATIONAL CONSUMER CLUB</small>
         </article>
       </div>
-      <div class="export-panel"><div><strong>인쇄용 JPG 내보내기</strong><span>실제 센터 회원정보를 불러온 뒤 사용할 수 있습니다.</span></div><div class="export-actions"><button type="button" data-export="front" disabled>앞면 JPG · 300dpi</button><button type="button" data-export="back" disabled>뒷면 JPG · 300dpi</button></div><p id="exportMessage" role="status" aria-live="polite"></p></div>
+      <div class="export-panel"><div><strong>발주용 CMYK JPG 내보내기</strong><span>실제 센터 회원정보를 불러온 뒤 사용할 수 있습니다.</span></div><div class="export-actions"><button type="button" data-export="front" disabled>앞면 CMYK JPG</button><button type="button" data-export="back" disabled>뒷면 CMYK JPG</button></div><p id="exportMessage" role="status" aria-live="polite"></p></div>
     </section>
   </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" crossorigin="anonymous"></script>
-<script type="module" src="js/admin-business-cards.js?v=20260830-5"></script>
+<script type="module" src="js/admin-business-cards.js?v=20261130-2"></script>
 </body>
 </html>
 
