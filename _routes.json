@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "include": ["/api/payments/*", "/api/account/*"],
+  "include": ["/api/payments/*", "/api/account/*", "/api/certificate-ledger/preview-base"],
   "exclude": []
 }
