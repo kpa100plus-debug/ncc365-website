@@ -225,28 +225,50 @@ async function waitForArtwork(node) {
   })));
 }
 
-function printIssue(node, side) {
-  const r = node.getBoundingClientRect();
-  const left=r.left+r.width*6/92, right=r.right-r.width*6/92;
-  const top=r.top+r.height*6/52, bottom=r.bottom-r.height*6/52;
-  const check=side==="front"
-    ? ".card-logo,.active-badge,.gold-chip,.front-copy,.member-panel,.ncc-seal,.card-footer-line"
-    : ".back-topline,.secure-band-head,.secure-message,.benefit-icon-list,.verification-block,.copyright";
-  const tolerance=1;
-  const centerCode=node.querySelector(".secure-band-head span");
-  if(centerCode && centerCode.scrollWidth>centerCode.clientWidth+1)return "센터코드가 인쇄 영역보다 깁니다. 입력값을 확인해 주세요.";
-  for(const el of node.querySelectorAll(check)){
-    const b=el.getBoundingClientRect();
-    if(!b.width || b.left<left-tolerance || b.right>right+tolerance || b.top<top-tolerance || b.bottom>bottom+tolerance)
-      return "안전선 밖에 놓인 정보가 있습니다. 길이가 긴 이름·센터명·연락처를 확인해 주세요.";
+// Render approved background and original grouped artwork separately, so the bleed
+// is continuous while the copy, decorative frame and proportions stay intact.
+async function captureApprovedPrint(node, scale){
+  const options=(layer,bg)=>({backgroundColor:bg,scale,useCORS:true,logging:false,onclone:(doc,clone)=>{
+    clone.closest(".preview-set")?.classList.add("exporting");
+    const style=doc.createElement("style");
+    style.textContent=layer==="background"?
+      ".ncc-print-layer{border-color:transparent!important;box-shadow:none!important}.ncc-print-layer>*:not(.card-geometry){visibility:hidden!important}":
+      ".ncc-print-layer{background:transparent!important;box-shadow:none!important}.ncc-print-layer::before,.ncc-print-layer>.card-geometry{visibility:hidden!important}";
+    doc.head.append(style); clone.classList.add("ncc-print-layer");
+  }});
+  const background=await window.html2canvas(node,options("background","#073b32"));
+  const art=await window.html2canvas(node,options("ink",null));
+  return {background,art};
+}
+function composeApprovedPrint(source,exact){
+  const ctx=exact.getContext("2d"),w=exact.width,h=exact.height,art=source.art;
+  const rw=Math.round(w*.83),rh=Math.round(art.height*rw/art.width);
+  const x=Math.floor((w-rw)/2),y=Math.floor((h-rh)/2);
+  if(x<2||y<2)throw Error("Invalid print geometry");
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+  ctx.fillStyle="#073b32";ctx.fillRect(0,0,w,h);
+  ctx.drawImage(source.background,0,0,w,h);
+  ctx.drawImage(art,x,y,rw,rh);
+}
+function printIssue(node, side, drawing=false) {
+  const r=node.getBoundingClientRect();
+  if(!r.width||!r.height)return "명함 시안이 로드된 뒤 다시 시도해 주세요.";
+  const printBox=el=>{const q=el.getBoundingClientRect();return [(q.left-r.left)/r.width*.83+.085,(q.top-r.top)/r.height*.83+.085,(q.right-r.left)/r.width*.83+.085,(q.bottom-r.top)/r.height*.83+.085];};
+  const sel=side==="front"?".card-logo,.front-copy,.member-panel,.ncc-seal,.card-footer-line":".back-topline,.secure-band-head,.secure-message,.benefit-icon-list,.verification-block,.copyright";
+  for(const el of node.querySelectorAll(sel)){const [l,t,rr,b]=printBox(el);if(l<5.9/92||rr>1-5.9/92||t<5.9/52||b>1-5.9/52)return "인쇄 안전 여백을 확보할 수 없습니다. 입력값을 확인해 주세요.";}
+  const overlaps=(a,b)=>{const x=node.querySelector(a).getBoundingClientRect(),y=node.querySelector(b).getBoundingClientRect();return Math.min(x.right,y.right)-Math.max(x.left,y.left)>1&&Math.min(x.bottom,y.bottom)-Math.max(x.top,y.top)>1;};
+  if(side==="front"){
+    const panel=node.querySelector(".member-panel").getBoundingClientRect(),footer=node.querySelector(".card-footer-line").getBoundingClientRect();
+    for(const el of node.querySelectorAll(".front-copy h3,.front-copy>b,.center-identity strong,.center-identity span")){
+      const range=node.ownerDocument.createRange();range.selectNodeContents(el);
+      for(const x of range.getClientRects())for(const y of [panel,footer]){
+        if(Math.min(x.right,y.right)-Math.max(x.left,y.left)>2&&Math.min(x.bottom,y.bottom)-Math.max(x.top,y.top)>2)
+          return "앞면 글자가 겹칩니다. 입력값을 확인해 주세요.";
+      }
+    }
+    if(overlaps(".ncc-seal",".member-panel"))return "방패와 연락처가 겹칩니다. 연락처 길이를 확인해 주세요.";
   }
-  const over=(a,b)=>{const x=node.querySelector(a).getBoundingClientRect(),y=node.querySelector(b).getBoundingClientRect();return Math.min(x.right,y.right)-Math.max(x.left,y.left)>1&&Math.min(x.bottom,y.bottom)-Math.max(x.top,y.top)>1;};
-  if(side==="front" && (over(".front-copy",".member-panel")||over(".front-copy",".card-footer-line")||over(".ncc-seal",".member-panel")))return "앞면 정보가 겹칩니다. 이름·센터명·연락처 길이를 확인해 주세요.";
-  if(side==="back"){
-    const qr=node.querySelector(".card-qr");
-    if(!qr.querySelector("svg")||qr.getBoundingClientRect().width/r.width*92<16)return "인쇄용 QR 영역을 확인하지 못했습니다. 회원번호를 다시 조회해 주세요.";
-    if(over(".benefit-icon-list",".verification-block")||over(".benefit-icon-list",".copyright"))return "뒷면 정보가 겹칩니다. 다시 확인해 주세요.";
-  }
+  if(side==="back"&&!drawing){const q=node.querySelector(".card-qr");if(!q.querySelector("svg")||q.getBoundingClientRect().width/r.width*92*.83<14)return "인쇄용 QR을 확인하지 못했습니다. 회원번호를 다시 조회해 주세요.";}
   return "";
 }
 function download(blob, filename) {
@@ -286,19 +308,14 @@ async function exportCard(side) {
     if(issue){exportMessage.textContent=issue;return;}
     if([...node.querySelectorAll("img")].some(img=>!img.naturalWidth)) throw Error("Artwork did not load");
     const rect = node.getBoundingClientRect();
-    const captured = await window.html2canvas(node, {
-      backgroundColor: "#073b32",
-      scale: Math.max(2, dimensions.width / rect.width),
-      useCORS: true,
-      logging: false
-    });
+    const captured = await captureApprovedPrint(node,Math.max(2,dimensions.width/rect.width));
     const exact = document.createElement("canvas");
     exact.width = dimensions.width;
     exact.height = dimensions.height;
     const context = exact.getContext("2d");
     context.imageSmoothingEnabled = true;
     context.imageSmoothingQuality = "high";
-    context.drawImage(captured, 0, 0, dimensions.width, dimensions.height);
+    composeApprovedPrint(captured,exact);
     const cmyk = rgbToPrintCmyk(context.getImageData(0,0,dimensions.width,dimensions.height).data);
     const blob = new Blob([encodeCmykJpeg(cmyk,dimensions.width,dimensions.height)], {type:"image/jpeg"});
     const safeName = data.name.trim().replace(/[^0-9A-Za-z가-힣_-]+/g, "-");
@@ -314,15 +331,36 @@ async function exportCard(side) {
   }
 }
 
-$("#showPrintGuides").addEventListener("change", event => {
-  $("#previewSet").classList.toggle("print-proof",event.currentTarget.checked);
-});
+let activePrintPreview=0;
+async function showPrintPreview(){
+  const checkbox=$("#showPrintGuides");
+  const token=++activePrintPreview;
+  const studio=$("#previewSet");
+  $$(".print-output-preview").forEach(e=>e.remove());
+  if(!checkbox.checked)return;
+  if(typeof window.html2canvas!=="function"){checkbox.checked=false;exportMessage.textContent="미리보기 도구를 불러오지 못했습니다.";return;}
+  try{
+    for(const node of studio.querySelectorAll(".business-card")){
+      await waitForArtwork(node); if(token!==activePrintPreview)return;
+      const cap=await captureApprovedPrint(node,1.5);
+      if(token!==activePrintPreview)return;
+      const exact=document.createElement("canvas");exact.width=1087;exact.height=614;composeApprovedPrint(cap,exact);
+      const wrap=document.createElement("div");wrap.className="print-output-preview";
+      const side=node.classList.contains("card-front")?"앞면":"뒷면";
+      wrap.innerHTML='<strong>'+side+' 발주용 미리보기</strong><svg viewBox="0 0 1087 614" role="img" aria-label="'+side+' 인쇄 가이드"><image width="1087" height="614"/><rect x="1" y="1" width="1085" height="612" fill="none" stroke="#65bfff" stroke-width="2"/><rect x="12" y="12" width="1063" height="590" fill="none" stroke="#ff7575" stroke-width="2"/><rect x="71" y="71" width="945" height="472" fill="none" stroke="#fff2ac" stroke-width="2" stroke-dasharray="8 6"/></svg>';
+      wrap.querySelector("image").setAttribute("href",exact.toDataURL("image/png"));
+      studio.parentNode.insertBefore(wrap,studio.nextSibling?.classList?.contains("print-output-preview")?studio.nextSibling.nextSibling:studio.nextSibling);
+    }
+  }catch(e){console.error(e);checkbox.checked=false;$$(".print-output-preview").forEach(n=>n.remove());exportMessage.textContent="발주용 미리보기를 만들지 못했습니다.";}
+}
+$("#showPrintGuides").addEventListener("change",showPrintPreview);
 
 form.addEventListener("submit", event => {
   event.preventDefault();
   render();
 });
 form.addEventListener("input", event => {
+  if($("#showPrintGuides").checked){$("#showPrintGuides").checked=false;void showPrintPreview();}
   if (event.target.name === "memberNumber") {
     lookupMode = "memberNumber";
     const nextMemberNumber = normalizeMemberNumber(event.target.value);
