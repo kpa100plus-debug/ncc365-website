@@ -98,10 +98,10 @@ async function lookupNumber() {
       .filter(value => typeof value === "string" && value.trim().toUpperCase().startsWith(prefix));
     const number = nextExcellentNumber(date, ids);
     if (generation === lookupGeneration && auth.currentUser?.uid === me.uid) {
-      showLookup("발급 예정 번호: " + number + " (미예약·미발급)", number);
+      showLookup("인증번호(예정): " + number + " (미예약·미발급)", number);
     }
   } catch {
-    if (generation === lookupGeneration) showLookup("발급대장을 확인하지 못했습니다. 번호 다시 확인을 눌러 주세요.");
+    if (generation === lookupGeneration) showLookup("발급대장을 확인하지 못했습니다. 인증번호 다시 확인을 눌러 주세요.");
   } finally {
     if (generation === lookupGeneration) numberButton.disabled = false;
   }
