@@ -1,6 +1,6 @@
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, getDocs, getDocsFromServer, query, documentId, orderBy, startAt, endBefore, limit, doc, getDoc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, getDocs, doc, getDoc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./platform-config.js";
 
 const app = getApps()[0] || initializeApp(firebaseConfig);
@@ -91,11 +91,11 @@ async function lookupNumber() {
   numberButton.disabled = true;
   showLookup("기존 발급대장 확인 중…");
   try {
-    const start = "NCC-EC-" + year + "-";
-    const stop = "NCC-EC-" + year + ".";
-    const rows = await getDocsFromServer(query(collection(db, "certificates"), orderBy(documentId()), startAt(start), endBefore(stop), limit(10001)));
-    const ids = rows.docs.map(row => row.id);
-    if (ids.length >= 10001 || ids.some(id => !id.startsWith(start))) throw Error("ledger_incomplete");
+    const rows = await getDocs(collection(db, "certificates"));
+    if (rows.metadata.fromCache || rows.metadata.hasPendingWrites) throw Error("ledger_not_confirmed");
+    const prefix = "NCC-EC-" + year + "-";
+    const ids = rows.docs.flatMap(row => [row.id, row.data().certificateNumber])
+      .filter(value => typeof value === "string" && value.trim().toUpperCase().startsWith(prefix));
     const number = nextExcellentNumber(date, ids);
     if (generation === lookupGeneration && auth.currentUser?.uid === me.uid) {
       showLookup("발급 예정 번호: " + number + " (미예약·미발급)", number);
