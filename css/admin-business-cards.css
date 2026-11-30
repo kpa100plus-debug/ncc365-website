@@ -507,3 +507,21 @@
   text-overflow:clip;
   white-space:normal;
 }
+
+/* REF-NCC-CARD-HORIZONTAL-LOGO-20261130-KST */
+.preview-set.landscape .card-front .card-logo{top:6.5%;left:5%;width:29%;height:18.5%;max-height:none;object-fit:contain;object-position:left top;filter:none}
+.preview-set.landscape .ncc-seal{left:68.4%;top:30.5%;width:13.65%;height:24.75%;transform:translateX(-50%);border:0;clip-path:none;display:block;color:#efcf78!important}
+.preview-set.landscape .center-shield{position:absolute;width:100%;height:100%;inset:0;z-index:0}
+.preview-set.landscape .ncc-seal b,.preview-set.landscape .ncc-seal small{position:absolute;left:0;right:0;display:block;white-space:nowrap;text-align:center;z-index:1}
+.preview-set.landscape .ncc-seal b{top:32%;font-size:3.15cqw;line-height:1;font-weight:600}
+.preview-set.landscape .ncc-seal small{top:59%;font-size:1.02cqw;line-height:1.2;font-weight:600;letter-spacing:.09em}
+.preview-set.portrait .center-shield{display:none}
+.preview-set.landscape .secure-band{top:13.8%;height:24.8%;left:5%;right:5%;display:block;padding:0;background:linear-gradient(112deg,rgba(12,81,67,.85),rgba(12,77,64,.55));border:0;box-shadow:none;text-align:left}
+.preview-set.landscape .secure-band-head{position:absolute;top:0;left:2.5%;right:2.5%;height:35%;min-height:0;box-sizing:border-box;margin:0;padding:0;border-bottom:1px solid rgba(223,186,93,.62)}
+.preview-set.landscape .secure-message{position:absolute;top:35%;bottom:0;left:2.5%;right:2.5%;padding:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:.45cqw;word-break:keep-all}
+.preview-set.landscape .secure-message strong{font-size:2.38cqw;line-height:1.2}
+.preview-set.landscape .secure-message span{font-size:1.52cqw;line-height:1.3}
+.preview-set.exporting.landscape .member-panel dd{overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
+.preview-set.exporting.landscape .ncc-seal b{top:27%}
+
+.preview-set.exporting.landscape .ncc-seal{top:29.3%}
