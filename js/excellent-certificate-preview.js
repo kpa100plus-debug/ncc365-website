@@ -31,6 +31,23 @@ export function tintBackground(data,target,width,height){
   }
  }
 }
+export const sealColors={plum:[232,197,131],navy:[223,197,146],emerald:[224,195,139],ruby:[238,202,137],onyx:[235,204,145],sapphire:[228,204,156],royal:[233,202,156],espresso:[238,201,137],teal:[223,201,149],pine:[235,207,146]};
+export function tintSeal(data,rgb){
+ let visible=0,clear=0;
+ for(let i=0;i<data.length;i+=4){
+  if(data[i+3]>0)visible++;
+  if(data[i+3]===0)clear++;
+  for(let k=0;k<3;k++)data[i+k]=rgb[k];
+ }
+ return visible>0&&clear>0;
+}
+export async function loadSeal(file){
+ if(file.size<33||file.size>4*1024*1024)throw Error('4MB 이하의 투명 PNG를 선택해 주세요.');
+ const header=new DataView(await file.slice(0,24).arrayBuffer());
+ if(header.getUint32(0)!==0x89504e47||header.getUint32(4)!==0x0d0a1a0a||header.getUint32(12)!==0x49484452||
+    [header.getUint32(16),header.getUint32(20)].some(size=>size<16||size>2048))throw Error('가로·세로 16~2048px 범위의 PNG를 선택해 주세요.');
+ return createImageBitmap(file);
+}
 const ymd=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
 export function mount(doc=globalThis.document){
  const form=doc?.querySelector('#excellent-form');if(!form)return;
@@ -40,7 +57,8 @@ export function mount(doc=globalThis.document){
  for(const [key,label] of palettes)select.add(new Option(label,key));
  form.elements.date.value=ymd();
  const panel=form.closest('details');
- let sourcePromise=null,valid=false,serial=0,timer;
+ let sourcePromise=null,valid=false,serial=0,timer,seal=null,sealToken=0;
+ const sealField=form.elements.seal,sealStatus=doc.querySelector('#excellent-seal-status');
  const disableSave=()=>{valid=false;save.disabled=true;};
  const cancel=()=>{serial++;clearTimeout(timer);disableSave();};
  const active=()=>admin&&!admin.hidden&&ctx&&(!panel||panel.open);
@@ -87,6 +105,21 @@ export function mount(doc=globalThis.document){
     const [y,m,d]=date.split('-').map(Number);
     ctx.fillText(y+'년 '+m+'월 '+d+'일',528,1157);
    }else ctx.fillText('인증일',528,1157);
+   if(seal){
+    const layer=doc.createElement('canvas');
+    const scale=144/Math.max(seal.width,seal.height);
+    layer.width=Math.max(1,Math.round(seal.width*scale));layer.height=Math.max(1,Math.round(seal.height*scale));
+    const ink=layer.getContext('2d',{willReadFrequently:true});
+    ink.drawImage(seal,0,0,layer.width,layer.height);
+    const mask=ink.getImageData(0,0,layer.width,layer.height);
+    if(tintSeal(mask.data,sealColors[selected[0]])){
+     ink.putImageData(mask,0,0);
+     ctx.drawImage(layer,867-layer.width/2,1275-layer.height/2);
+     ctx.fillStyle='#20180e';ctx.fillRect(827,1261,80,28);
+     ctx.fillStyle='#ffedc9';ctx.font='bold 18px sans-serif';ctx.textAlign='center';ctx.fillText('미발급',867,1282);
+    }else if(sealStatus)sealStatus.textContent='배경이 투명한 직인 PNG를 선택해 주세요.';
+   }
+   ctx.fillStyle='#f6da99';
    ctx.font='20px "Malgun Gothic",sans-serif';ctx.fillText('정식 인증번호 미배정',528,1427);
    canvas.setAttribute('aria-label',(validName?value+' ':'')+'우수기업 인증서 미리보기 · '+selected[1]+' · 발급되지 않음');
    canvas.hidden=false;
@@ -101,6 +134,23 @@ export function mount(doc=globalThis.document){
   }
  }
  panel?.addEventListener('toggle',()=>{if(panel.open)void render();else cancel();});
+ sealField?.addEventListener('change',async()=>{
+  const token=++sealToken;
+  seal?.close();seal=null;void render();
+  if(sealStatus)sealStatus.textContent='';
+  const file=sealField.files?.[0];if(!file)return;
+  try{
+   const bitmap=await loadSeal(file);
+   if(token!==sealToken||!active()){bitmap.close();return;}
+   seal=bitmap;void render();
+  }catch(error){if(token===sealToken&&sealStatus)sealStatus.textContent=error.message||'직인 파일을 읽을 수 없습니다.';}
+ });
+ if(admin&&sealField&&typeof MutationObserver!=='undefined')new MutationObserver(()=>{
+  if(!admin.hidden)return;
+  sealToken++;seal?.close();seal=null;sealField.value='';
+  if(sealStatus)sealStatus.textContent='';
+  cancel();ctx?.clearRect(0,0,canvas.width,canvas.height);
+ }).observe(admin,{attributes:true,attributeFilter:['hidden']});
  select.addEventListener('change',()=>void render());
  for(const field of [form.elements.name,form.elements.date]){
   field.addEventListener('input',()=>{cancel();timer=setTimeout(render,120);});
