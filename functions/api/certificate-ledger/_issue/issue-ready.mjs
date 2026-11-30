@@ -4,7 +4,7 @@ import {makePrivateArtifactStore} from './private-store.mjs';
 import {nextExcellentNumber} from './numbering.mjs';
 import {wrapped,digest} from './wrapped-material.mjs';
 const same=(x,y)=>x?.certificateNumber===y?.certificateNumber&&x?.recipientName===y?.recipientName&&x?.issuedAt===y?.issuedAt;
-const ready=Object.freeze({certificateNumber:'NCC-EC-2026-1501',recipientName:'TONEEDUS 지금봄',issuedAt:'2026-12-01'});
+const ready=Object.freeze({certificateNumber:'NCC-EC-2026-1501',recipientName:'지금봄 TONEEDUS',issuedAt:'2026-12-01'});
 const label='NCC official issued-design TONEEDUS 2026-1501';
 const previewKey='excellent-company/stamped-preview-base-20261201-v1.png';
 const te=new TextEncoder();
@@ -31,13 +31,16 @@ export function makeLiveIssueHandler(fetchImpl=fetch){
   if(u.protocol!=='https:'||!hosts.has(u.host)||request.headers.get('sec-fetch-site')==='cross-site')return respond({code:'ORIGIN_DENIED'},403);
   if(request.method!=='GET'&&request.method!=='POST')return respond({code:'METHOD_DENIED'},405);
   if(!env?.ADMIN_EMAIL||!env?.FIREBASE_API_KEY)return respond({code:'ISSUANCE_NOT_CONFIGURED'},503);
+  let stage='account';
   try{
    const auth=makeIssuerAuthentication({expectedAdminEmail:env.ADMIN_EMAIL,apiKey:env.FIREBASE_API_KEY,fetchImpl});
    const actor=await auth(request);
+   stage='private_storage';
    const kv=env.NCC_CERT_PRIVATE_ASSETS,store=makePrivateArtifactStore(kv);
    const ledger=makeLedgerStore({projectId:'ncc-member',issuerEmail:env.ADMIN_EMAIL,fetchImpl,readPrivateReceipt:store.readPrivateReceipt});
    if(request.method==='GET'){
     if(![null,'download'].includes(mode))return respond({code:'BAD_MODE'},400);
+    stage='saved_ledger';
     const f=await fingerprint(),receipt=await ledger.getReceipt(f,actor);
     if(mode==='download'){
      if(!same(ready,receipt))return respond({code:'NOT_ISSUED'},404);
@@ -46,8 +49,10 @@ export function makeLiveIssueHandler(fetchImpl=fetch){
      return new Response(rendered.value,{headers:{...headers,'content-type':'image/webp','content-disposition':'attachment; filename="NCC-EC-2026-1501.webp"'}});
     }
     if(same(ready,receipt))return respond({state:'issued',...ready});
+    stage='next_number';
     const {ids}=await ledger.readConfirmedLedger(actor,ready.issuedAt);
     if(nextExcellentNumber(ready.issuedAt,ids)!==ready.certificateNumber)return respond({state:'number_conflict'},409);
+    stage='document';
     await renderOnce(kv);
     return respond({state:'ready',...ready});
    }
@@ -63,7 +68,7 @@ export function makeLiveIssueHandler(fetchImpl=fetch){
    if(code==='LOGIN_REQUIRED'||code==='LOGIN_UNVERIFIED')return respond({code},401);
    if(code==='ISSUER_REQUIRED')return respond({code},403);
    if(code==='LEDGER_READ_FAILED')return respond({code:'LEDGER_UNAVAILABLE'},503);
-   return respond({code:'ISSUANCE_NOT_READY'},503);
+   return respond({code:'ISSUANCE_NOT_READY',stage},503);
   }
  };
 }

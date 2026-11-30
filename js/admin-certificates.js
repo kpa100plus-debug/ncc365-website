@@ -128,7 +128,7 @@ function reflectIssue(){
  const ready=canIssue(),issued=issueState?.state==="issued"&&matchIssue();
  issuerButton.disabled=issuing||!ready;
  issuedDownload.hidden=!issued;
- issueStatus.textContent=issuing?"발급대장에 저장하는 중입니다.":issued?"정상 발급 · "+issueState.certificateNumber:ready?"발급 가능 · 인증서와 인증번호가 발급대장에 저장됩니다.":issueState?.state==="number_conflict"?"이 인증번호는 이미 사용됐거나 발급 순서가 바뀌었습니다.":issueState?.state==="unavailable"?"정식 발급 연결을 확인하지 못했습니다. 인증번호 다시 확인을 눌러 주세요.":issueState?.state==="ready"?"지금은 TONEEDUS 지금봄 · 2026년 12월 1일 · 자두 배색의 정식 발급을 지원합니다.":"정식 발급 연결을 확인하는 중입니다.";
+ issueStatus.textContent=issuing?"발급대장에 저장하는 중입니다.":issued?"정상 발급 · "+issueState.certificateNumber:ready?"발급 가능 · 인증서와 인증번호가 발급대장에 저장됩니다.":issueState?.state==="number_conflict"?"이 인증번호는 이미 사용됐거나 발급 순서가 바뀌었습니다.":issueState?.state==="unavailable"?("정식 발급 연결을 확인하지 못했습니다." + (["account","private_storage","saved_ledger","next_number","document"].includes(issueState.stage)?" ("+issueState.stage+")":"") + " 인증번호 다시 확인을 눌러 주세요."):issueState?.state==="ready"?"지금은 지금봄 TONEEDUS · 2026년 12월 1일 · 자두 배색의 정식 발급을 지원합니다.":"정식 발급 연결을 확인하는 중입니다.";
 }
 function checkIssuer(){
  if(!numberPanel.open||$("#adminArea").hidden)return;
@@ -136,7 +136,7 @@ function checkIssuer(){
   const uid=auth.currentUser?.uid;
   checking=(async()=>{try{
    const r=await issueRequest(),b=await r.json();
-   if(auth.currentUser?.uid===uid)issueState=["ready","issued","number_conflict"].includes(b.state)?b:{state:"unavailable"};
+   if(auth.currentUser?.uid===uid)issueState=["ready","issued","number_conflict"].includes(b.state)?b:{state:"unavailable",stage:b?.stage};
   }catch{if(auth.currentUser?.uid===uid)issueState={state:"unavailable"};}finally{checking=null;reflectIssue();}})();
  }
  return checking;
