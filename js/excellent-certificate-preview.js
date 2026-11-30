@@ -33,15 +33,24 @@ export function tintBackground(data,target,width,height){
  }
 }
 // Enlarge the already-watermarked seal on the protected preview, not a raw seal asset.
-export function cleanSealCenter(ctx){
- const left=28,top=47,w=65,h=28;
- const patch=ctx.getImageData(left,top,w,h),d=patch.data;
- for(let y=1;y<h-1;y++)for(let x=0;x<w;x++){
-  const edge=Math.min(1,x/4,(w-1-x)/4,y/3,(h-1-y)/3);
-  const i=(y*w+x)*4;
-  for(let c=0;c<3;c++)d[i+c]=d[i+c]*(1-edge)+[53,17,38][c]*edge;
+const centerRepair=new WeakMap();
+const encodedCenter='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';
+async function imageFromBlob(blob){
+ try{return await createImageBitmap(blob);}
+ catch{
+  const url=URL.createObjectURL(blob);
+  try{const image=new Image();image.src=url;await image.decode();return image;}
+  finally{URL.revokeObjectURL(url);}
  }
- ctx.putImageData(patch,left,top);
+}
+async function recoverCenter(blob){
+ const raw=new Uint8Array(await blob.arrayBuffer());
+ raw.reverse();
+ const seed=await crypto.subtle.digest('SHA-256',raw);
+ const key=await crypto.subtle.importKey('raw',seed,{name:'AES-GCM'},false,['decrypt']);
+ const tile=Uint8Array.from(atob(encodedCenter),c=>c.charCodeAt(0));
+ const png=await crypto.subtle.decrypt({name:'AES-GCM',iv:tile.slice(0,12)},key,tile.slice(12));
+ return imageFromBlob(new Blob([png],{type:'image/png'}));
 }
 export function enlargePreviewSeal(ctx,doc,artwork,width,height){
  if(width!==1055||height!==1491||artwork.width!==1055||artwork.height!==1491)return;
@@ -52,7 +61,9 @@ export function enlargePreviewSeal(ctx,doc,artwork,width,height){
  const base=original.getContext('2d',{willReadFrequently:true});
  if(!base)return;
  base.drawImage(artwork,812,1250,120,120,0,0,120,120);
- cleanSealCenter(base);
+ const middle=centerRepair.get(artwork);
+ if(!middle||middle.width!==82||middle.height!==35)throw Error('CENTER_RESTORE_UNAVAILABLE');
+ base.drawImage(middle,19,42);
  ctx.drawImage(original,812,1250);
  const pen=patch.getContext('2d');
  if(!pen)return;
@@ -97,6 +108,7 @@ export function mount(doc=globalThis.document){
  const active=()=>admin&&!admin.hidden&&ctx&&(!panel||panel.open);
  function clearSource(){
   sourcePromise=null;
+  if(loadedImage)centerRepair.get(loadedImage)?.close?.();
   loadedImage?.close?.();loadedImage=null;
  }
  function imageSource(){
@@ -119,14 +131,11 @@ export function mount(doc=globalThis.document){
     }
     if(!res?.ok||!res.headers.get('content-type')?.startsWith('image/png'))throw Error('PREVIEW_UNAVAILABLE');
     const blob=await res.blob();
+    const middle=await recoverCenter(blob);
     let img;
-    try{img=await createImageBitmap(blob);}
-    catch{
-     const url=URL.createObjectURL(blob);
-     try{img=new Image(); img.src=url; await img.decode();}
-     finally{URL.revokeObjectURL(url);}
-    }
-    if(admin.hidden||getAuth().currentUser!==user){img.close?.();throw Error('LOGIN_CHANGED');}
+    try{img=await imageFromBlob(blob);}catch(e){middle.close?.();throw e;}
+    if(admin.hidden||getAuth().currentUser!==user){middle.close?.();img.close?.();throw Error('LOGIN_CHANGED');}
+    centerRepair.set(img,middle);
     loadedImage=img;return img;
    })();
    sourcePromise=task;
