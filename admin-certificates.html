@@ -41,11 +41,11 @@
       <summary>소비자선정 우수기업 인증서 생성</summary>
       <div class="excellent-work">
         <form id="excellent-form" class="excellent-form">
-          <p>기업명·인증일·배색을 고르고 승인 서식으로 미리보세요.</p>
+          <p>기업명·인증일·배색을 바꾸면 미리보기에 바로 반영됩니다.</p>
           <label>기업명<input name="name" maxlength="120" required></label>
           <label>인증일<input name="date" type="date" required></label>
           <label>인증서 배색<select name="palette" id="excellent-palette" required></select></label>
-          <div class="excellent-actions"><button type="submit">미리보기</button><button type="button" id="excellent-download" disabled>미리보기 저장</button><button type="button" disabled aria-describedby="excellent-hold">정식 발급</button></div>
+          <div class="excellent-actions"><button type="button" id="excellent-download" disabled>미리보기 저장</button><button type="button" disabled aria-describedby="excellent-hold">정식 발급</button></div>
           <p id="excellent-hold" class="excellent-hold">정식 번호 규칙 및 직인 연결 확인 전에는 발급할 수 없습니다.</p>
           <p id="excellent-status" role="status" aria-live="polite"></p>
         </form>
@@ -88,6 +88,6 @@
   </section>
 </main>
 <script type="module" src="js/admin-certificates.js?v=20260831-2"></script>
-<script type="module" src="js/excellent-certificate-preview.js?v=20261130-2"></script>
+<script type="module" src="js/excellent-certificate-preview.js?v=20261130-3"></script>
 </body>
 </html>

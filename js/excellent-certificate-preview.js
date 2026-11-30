@@ -10,14 +10,24 @@ export const palettes=[
  ['teal','딥 티얼',[6,45,48]],
  ['pine','파인 그린',[31,48,15]],
 ];
-export function tintBackground(data,target){
- if(target===palettes[0][2])return;
- for(let i=0;i<data.length;i+=4){
-  const r=data[i],g=data[i+1],b=data[i+2], max=Math.max(r,g,b);
-  // Keep gold engraving, cream lettering and light detail intact.
-  const a=Math.min(1,Math.max(0,(113-max)/70))*Math.min(1,Math.max(0,(b-g+20)/28));
-  if(a>0){
-   data[i]=r+(target[0]-41)*a;data[i+1]=g+(target[1]-9)*a;data[i+2]=b+(target[2]-30)*a;
+const smooth=(start,end,x)=>{const t=Math.max(0,Math.min(1,(x-start)/(end-start)));return t*t*(3-2*t);};
+export function tintBackground(data,target,width,height){
+ for(let y=0,i=0;y<height;y++){
+  const dy=(y/(height-1)-.51)/.66;
+  for(let x=0;x<width;x++,i+=4){
+   const r=data[i],g=data[i+1],b=data[i+2];
+   // Gold has a yellow channel bias. Preserve fine engraving, lettering and the emblem.
+   const light=.2126*r+.7152*g+.0722*b;
+   const keep=Math.max(smooth(3,17,g-b)*smooth(21,67,light),smooth(98,150,light));
+   if(keep>=.999)continue;
+   const dx=(x/(width-1)-.5)/.56;
+   const glow=Math.exp(-2.2*(dx*dx+dy*dy));
+   const edge=.84+.27*glow;
+   const texture=Math.max(-2,Math.min(2,(light-18)*.11));
+   for(let k=0;k<3;k++){
+    const bg=target[k]*edge+glow*(4+target[k]*.18)+texture;
+    data[i+k]=data[i+k]*keep+bg*(1-keep);
+   }
   }
  }
 }
@@ -29,15 +39,19 @@ export function mount(doc=globalThis.document){
  const ctx=canvas.getContext('2d',{willReadFrequently:true});
  for(const [key,label] of palettes)select.add(new Option(label,key));
  form.elements.date.value=ymd();
- let artwork=null,valid=false,serial=0;
- const clear=(message='')=>{
-  serial++;valid=false;save.disabled=true;canvas.hidden=true;
-  canvas.setAttribute('aria-label','인증서 미리보기');
-  ctx?.clearRect(0,0,canvas.width,canvas.height);
-  status.textContent=message;
- };
- const fieldsChanged=()=>clear('입력값을 바꿨습니다. 미리보기를 다시 만들어 주세요.');
- form.addEventListener('input',fieldsChanged); form.addEventListener('change',fieldsChanged);
+ const panel=form.closest('details');
+ let sourcePromise=null,valid=false,serial=0,timer;
+ const disableSave=()=>{valid=false;save.disabled=true;};
+ const cancel=()=>{serial++;clearTimeout(timer);disableSave();};
+ const active=()=>admin&&!admin.hidden&&ctx&&(!panel||panel.open);
+ function imageSource(){
+  if(!sourcePromise){
+   const image=new Image();
+   image.src=new URL('../images/excellent-certificate-preview.jpg',import.meta.url).href;
+   sourcePromise=image.decode().then(()=>image).catch(err=>{sourcePromise=null;throw err;});
+  }
+  return sourcePromise;
+ }
  function drawName(value){
   let size=82;ctx.textAlign='center';ctx.textBaseline='alphabetic';
   const apply=n=>{ctx.font='700 '+n+'px "Batang","Noto Serif KR",serif';size=n;};
@@ -50,39 +64,54 @@ export function mount(doc=globalThis.document){
   }
   for(const [i,line] of lines.entries())ctx.fillText(line,528,lines.length===1?1025:985+i*46,735);
  }
- form.addEventListener('submit',async event=>{
-  event.preventDefault();clear();if(!admin||admin.hidden||!ctx)return;
-  const id=serial, value=(form.elements.name.value||'').normalize('NFC').trim().replace(/\s+/gu,' '), date=form.elements.date.value;
-  if(!value||Array.from(value).length>120||/[\p{C}<>]/u.test(value)||!/^20\d{2}-\d{2}-\d{2}$/.test(date)||!form.checkValidity()){
-   status.textContent='기업명과 인증일을 확인하세요.';return;
-  }
-  const selected=palettes.find(([name])=>name===select.value);if(!selected)return;
+ async function render(){
+  cancel();if(!active())return;
+  const id=serial;
+  const value=(form.elements.name.value||'').normalize('NFC').trim().replace(/\s+/gu,' ');
+  const date=form.elements.date.value;
+  const validName=!!value&&Array.from(value).length<=120&&!/[\p{C}<>]/u.test(value);
+  const validDate=/^20\d{2}-\d{2}-\d{2}$/.test(date)&&form.elements.date.validity.valid;
+  const selected=palettes.find(([name])=>name===select.value);
+  if(!selected)return;
   try{
-   if(!artwork){
-    artwork=new Image();
-    artwork.src=new URL('../images/excellent-certificate-preview.jpg',import.meta.url).href;
-   }
-   await artwork.decode();
-   if(id!==serial||admin.hidden)return;
+   const artwork=await imageSource();
+   if(id!==serial||!active())return;
    ctx.clearRect(0,0,canvas.width,canvas.height);
    ctx.drawImage(artwork,0,0,canvas.width,canvas.height);
-   if(selected[0]!=='plum'){
-    const p=ctx.getImageData(0,0,canvas.width,canvas.height);tintBackground(p.data,selected[2]);ctx.putImageData(p,0,0);
-   }
-   ctx.fillStyle='#f6da99';drawName(value);
+   const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
+   tintBackground(pixels.data,selected[2],canvas.width,canvas.height);
+   ctx.putImageData(pixels,0,0);
+   ctx.fillStyle='#f6da99';drawName(validName?value:'기업명');
    ctx.font='38px "Batang","Noto Serif KR",serif';
-   const [y,m,d]=date.split('-').map(Number);
-   ctx.fillText(y+'년 '+m+'월 '+d+'일',528,1157);
+   if(validDate){
+    const [y,m,d]=date.split('-').map(Number);
+    ctx.fillText(y+'년 '+m+'월 '+d+'일',528,1157);
+   }else ctx.fillText('인증일',528,1157);
    ctx.font='20px "Malgun Gothic",sans-serif';ctx.fillText('정식 인증번호 미배정',528,1427);
-   canvas.setAttribute('aria-label',value+' 우수기업 인증서 미리보기 · '+selected[1]+' · 발급되지 않음');
-   canvas.hidden=false;save.disabled=false;valid=true;
-   status.textContent='미리보기를 만들었습니다. 번호는 배정되지 않았습니다.';
-  }catch{if(id!==serial||admin.hidden)return;artwork=null;status.textContent='서식 이미지를 불러오지 못했습니다. 다시 시도해 주세요.';}
- });
+   canvas.setAttribute('aria-label',(validName?value+' ':'')+'우수기업 인증서 미리보기 · '+selected[1]+' · 발급되지 않음');
+   canvas.hidden=false;
+   valid=validName&&validDate&&form.checkValidity();
+   save.disabled=!valid;
+   const message=valid?'':'기업명과 인증일을 입력하면 미리보기를 저장할 수 있습니다.';
+   if(status.textContent!==message)status.textContent=message;
+  }catch{
+   if(id!==serial||!active())return;
+   canvas.hidden=true;
+   status.textContent='서식 이미지를 불러오지 못했습니다. 배색을 다시 골라 주세요.';
+  }
+ }
+ panel?.addEventListener('toggle',()=>{if(panel.open)void render();else cancel();});
+ select.addEventListener('change',()=>void render());
+ for(const field of [form.elements.name,form.elements.date]){
+  field.addEventListener('input',()=>{cancel();timer=setTimeout(render,120);});
+  field.addEventListener('change',()=>void render());
+ }
+ form.addEventListener('submit',event=>{event.preventDefault();void render();});
+ if(panel?.open)void render();
  save.addEventListener('click',()=>{
-  if(!valid||!admin||admin.hidden)return;
+  if(!valid||!active())return;
   const id=serial;
-  canvas.toBlob(blob=>{if(!blob||id!==serial||admin.hidden)return;const link=doc.createElement('a');const url=URL.createObjectURL(blob);link.href=url;link.download='NCC-우수기업-미리보기.png';link.click();setTimeout(()=>URL.revokeObjectURL(url),10000);},'image/png');
+  canvas.toBlob(blob=>{if(!blob||id!==serial||!active())return;const link=doc.createElement('a');const url=URL.createObjectURL(blob);link.href=url;link.download='NCC-우수기업-미리보기.png';link.click();setTimeout(()=>URL.revokeObjectURL(url),10000);},'image/png');
  });
 }
 if(typeof document!=='undefined')mount();
