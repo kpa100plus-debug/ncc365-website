@@ -55,22 +55,41 @@ const numberForm = $("#excellent-form");
 const numberButton = $("#excellent-check-number");
 const numberResult = $("#excellent-number-result");
 let lookupGeneration = 0;
+let lookupTimer;
+const numberPanel = numberForm.closest("details");
+function showLookup(text, number = "") {
+  numberResult.textContent = text;
+  numberResult.dataset.previewNumber = number;
+  numberForm.dispatchEvent(new Event("excellent-number-change"));
+}
+function scheduleNumberLookup() {
+  clearTimeout(lookupTimer);
+  if (numberPanel.open && !$("#adminArea").hidden) {
+    lookupTimer = setTimeout(() => void lookupNumber(), 250);
+  }
+}
 function resetNumberLookup() {
   lookupGeneration++;
-  numberResult.textContent = "";
+  clearTimeout(lookupTimer);
+  showLookup("");
   numberButton.disabled = false;
 }
-numberForm.elements.date.addEventListener("input", resetNumberLookup);
-numberButton.onclick = async () => {
+numberForm.elements.date.addEventListener("input", () => { resetNumberLookup(); scheduleNumberLookup(); });
+numberPanel.addEventListener("toggle", () => {
+  if (numberPanel.open) scheduleNumberLookup();
+  else resetNumberLookup();
+});
+async function lookupNumber() { 
+  clearTimeout(lookupTimer);
   const me = auth.currentUser;
   if (me?.email?.toLowerCase() !== ADMIN || $("#adminArea").hidden) return;
   const date = numberForm.elements.date.value;
   let year;
   try { year = issuedYear(date); }
-  catch { numberResult.textContent = "올바른 인증일을 입력해 주세요."; return; }
+  catch { showLookup("올바른 인증일을 입력해 주세요."); return; }
   const generation = ++lookupGeneration;
   numberButton.disabled = true;
-  numberResult.textContent = "기존 발급대장 확인 중…";
+  showLookup("기존 발급대장 확인 중…");
   try {
     const start = "NCC-EC-" + year + "-";
     const stop = "NCC-EC-" + year + ".";
@@ -79,14 +98,15 @@ numberButton.onclick = async () => {
     if (ids.length >= 10001 || ids.some(id => !id.startsWith(start))) throw Error("ledger_incomplete");
     const number = nextExcellentNumber(date, ids);
     if (generation === lookupGeneration && auth.currentUser?.uid === me.uid) {
-      numberResult.textContent = "다음 번호 후보: " + number + " (미예약·미발급)";
+      showLookup("발급 예정 번호: " + number + " (미예약·미발급)", number);
     }
   } catch {
-    if (generation === lookupGeneration) numberResult.textContent = "발급대장을 확인하지 못했습니다. 번호를 임의로 입력하지 마세요.";
+    if (generation === lookupGeneration) showLookup("발급대장을 확인하지 못했습니다. 번호 다시 확인을 눌러 주세요.");
   } finally {
     if (generation === lookupGeneration) numberButton.disabled = false;
   }
-};
+}
+numberButton.onclick = () => void lookupNumber();
 
 $("#loginButton").onclick = async () => {
   try {
@@ -107,6 +127,7 @@ onAuthStateChanged(auth, async user => {
   if (user?.email?.toLowerCase() === ADMIN) {
     $("#loginArea").hidden = true;
     $("#adminArea").hidden = false;
+    scheduleNumberLookup();
     await load();
   } else {
     if (user) await signOut(auth);
