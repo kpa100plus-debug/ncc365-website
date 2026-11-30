@@ -121,8 +121,8 @@ export function mount(doc=globalThis.document){
    }else ctx.fillText('인증일',528,1157);
    const previewNumber=doc.querySelector('#excellent-number-result')?.dataset.previewNumber??'';
    if(/^NCC-EC-20\d{2}-\d{4}$/.test(previewNumber)&&previewNumber.slice(7,11)===date.slice(0,4)){
-    ctx.font='19px "Batang","Noto Serif KR",serif';
-    ctx.fillText('발급 예정 번호: '+previewNumber,528,1202,680);
+    ctx.font='600 31px "Batang","Noto Serif KR",serif';
+    ctx.fillText('인증번호(예정): '+previewNumber,528,122,620);
    }
    if(sealStatus)sealStatus.textContent='공식 직인 자동 적용 · 미발급 미리보기';
    canvas.setAttribute('aria-label',(validName?value+' ':'')+'우수기업 인증서 미리보기 · '+selected[1]+' · 발급되지 않음');

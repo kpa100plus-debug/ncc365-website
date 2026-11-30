@@ -46,10 +46,10 @@
           <label>인증일<input name="date" type="date" required></label>
           <label>인증서 배색<select name="palette" id="excellent-palette" required></select></label>
           <p id="excellent-seal-status" role="status"></p>
-          <div class="excellent-actions"><button type="button" id="excellent-check-number">번호 다시 확인</button><button type="button" id="excellent-download" disabled>미리보기 저장</button><button type="button" disabled aria-describedby="excellent-hold">정식 발급</button></div>
-          <p id="excellent-ledger-rule">공식 번호 형식: NCC-EC-연도-일련번호 (해당 연도의 첫 번호 0001)</p>
+          <div class="excellent-actions"><button type="button" id="excellent-check-number">인증번호 다시 확인</button><button type="button" id="excellent-download" disabled>미리보기 저장</button><button type="button" disabled aria-describedby="excellent-hold">정식 발급</button></div>
+          <p id="excellent-ledger-rule">인증번호 형식: NCC-EC-연도-일련번호 (해당 연도의 첫 번호 0001)</p>
           <p id="excellent-number-result" role="status" aria-live="polite"></p>
-          <p id="excellent-hold" class="excellent-hold">발급 예정 번호는 미리보기에 자동으로 표시되며, 이 단계에서는 예약·발급되지 않습니다. 정식 발급을 발급대장에 저장하는 기능이 연결되기 전에는 발급할 수 없습니다.</p>
+          <p id="excellent-hold" class="excellent-hold">인증번호(예정)는 미리보기에 자동으로 표시됩니다. 정식 발급 후 공개로 설정한 인증서만 번호로 조회할 수 있습니다. 정식 발급을 발급대장에 저장하는 기능이 연결되기 전에는 발급할 수 없습니다.</p>
           <p id="excellent-status" role="status" aria-live="polite"></p>
         </form>
         <div class="excellent-output">
@@ -90,8 +90,8 @@
     <div id="certificateList" class="application-list"></div>
   </section>
 </main>
-<script type="module" src="js/admin-certificates.js?v=20261201-ec3"></script>
-<script type="module" src="js/excellent-certificate-preview.js?v=20261201-4"></script>
+<script type="module" src="js/admin-certificates.js?v=20261201-ec4"></script>
+<script type="module" src="js/excellent-certificate-preview.js?v=20261201-5"></script>
 </body>
 </html>
 
