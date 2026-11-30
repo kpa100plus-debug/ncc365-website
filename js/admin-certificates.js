@@ -1,6 +1,6 @@
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, getDocs, doc, getDoc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, getDocs, getDocsFromServer, query, documentId, orderBy, startAt, endBefore, limit, doc, getDoc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./platform-config.js";
 
 const app = getApps()[0] || initializeApp(firebaseConfig);
@@ -29,6 +29,65 @@ const certificateDefaults = {
 const escapeHtml = value => String(value || "").replace(/[&<>'"]/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" }[char]));
 const byCreated = (a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0);
 
+const EC_CANONICAL = /^NCC-EC-(20\d{2})-([0-9]{4})$/u;
+const EC_LEGACY = /^NCC-EC-(20\d{2})-[A-Z0-9]+(?:-[A-Z0-9]+)*-([0-9]{4})$/u;
+export function issuedYear(date) {
+  if (typeof date !== "string" || !/^20\d{2}-\d{2}-\d{2}$/u.test(date)) throw new Error("invalid_issue_date");
+  const d = new Date(date + "T00:00:00Z");
+  if (!Number.isFinite(+d) || d.toISOString().slice(0,10) !== date) throw new Error("invalid_issue_date");
+  return date.slice(0,4);
+}
+export function nextExcellentNumber(issueDate, ledgerIds) {
+  if (!Array.isArray(ledgerIds)) throw new Error("ledger_required");
+  const year = issuedYear(issueDate);
+  let highest = 0;
+  for (const raw of ledgerIds) {
+    const id = String(raw).trim().toUpperCase();
+    const match = EC_CANONICAL.exec(id) || EC_LEGACY.exec(id);
+    if (match?.[1] === year) highest = Math.max(highest, Number(match[2]));
+    else if (id.startsWith("NCC-EC-" + year + "-")) throw new Error("unknown_ledger_format");
+  }
+  if (highest >= 9999) throw new Error("sequence_exhausted");
+  return "NCC-EC-" + year + "-" + String(highest + 1).padStart(4, "0");
+}
+
+const numberForm = $("#excellent-form");
+const numberButton = $("#excellent-check-number");
+const numberResult = $("#excellent-number-result");
+let lookupGeneration = 0;
+function resetNumberLookup() {
+  lookupGeneration++;
+  numberResult.textContent = "";
+  numberButton.disabled = false;
+}
+numberForm.elements.date.addEventListener("input", resetNumberLookup);
+numberButton.onclick = async () => {
+  const me = auth.currentUser;
+  if (me?.email?.toLowerCase() !== ADMIN || $("#adminArea").hidden) return;
+  const date = numberForm.elements.date.value;
+  let year;
+  try { year = issuedYear(date); }
+  catch { numberResult.textContent = "올바른 인증일을 입력해 주세요."; return; }
+  const generation = ++lookupGeneration;
+  numberButton.disabled = true;
+  numberResult.textContent = "기존 발급대장 확인 중…";
+  try {
+    const start = "NCC-EC-" + year + "-";
+    const stop = "NCC-EC-" + year + ".";
+    const rows = await getDocsFromServer(query(collection(db, "certificates"), orderBy(documentId()), startAt(start), endBefore(stop), limit(10001)));
+    const ids = rows.docs.map(row => row.id);
+    if (ids.length >= 10001 || ids.some(id => !id.startsWith(start))) throw Error("ledger_incomplete");
+    const number = nextExcellentNumber(date, ids);
+    if (generation === lookupGeneration && auth.currentUser?.uid === me.uid) {
+      numberResult.textContent = "다음 번호 후보: " + number + " (미예약·미발급)";
+    }
+  } catch {
+    if (generation === lookupGeneration) numberResult.textContent = "발급대장을 확인하지 못했습니다. 번호를 임의로 입력하지 마세요.";
+  } finally {
+    if (generation === lookupGeneration) numberButton.disabled = false;
+  }
+};
+
 $("#loginButton").onclick = async () => {
   try {
     $("#loginError").textContent = "";
@@ -51,6 +110,7 @@ onAuthStateChanged(auth, async user => {
     await load();
   } else {
     if (user) await signOut(auth);
+    resetNumberLookup();
     $("#loginArea").hidden = false;
     $("#adminArea").hidden = true;
   }
@@ -134,7 +194,14 @@ function nextCertificateNumber(prefix) {
 
 function applyCertificateDefaults(form) {
   const preset = certificateDefaults[form.elements.certificateType.value];
-  if (!preset) return;
+  if (!preset) {
+    if (form.elements.certificateType.value === "excellent_company") {
+      form.elements.certificateNumber.value = "";
+      form.elements.certificateNumber.placeholder = "전용 생성기에서 번호 확인";
+      form.elements.title.value = "소비자선정 우수기업 인증서";
+    }
+    return;
+  }
   form.elements.certificateNumber.value = nextCertificateNumber(preset.prefix);
   form.elements.certificateNumber.placeholder = `NCC-${preset.prefix}-${new Date().getFullYear()}-0001`;
   form.elements.title.value = preset.title;
@@ -154,6 +221,10 @@ $("#certificateForm").onsubmit = async event => {
   const certificateNumber = normalizeNumber(values.certificateNumber);
   delete values.originalNumber;
 
+  if (!originalNumber && (values.certificateType === "excellent_company" || certificateNumber.startsWith("NCC-EC-"))) {
+    $("#certificateMessage").textContent = "우수기업 인증서는 전용 생성기에서 번호를 확인해 주세요. 정식 발급은 아직 열리지 않았습니다.";
+    return;
+  }
   if (!certificatePattern.test(certificateNumber) || certificateNumber.length > 50) {
     $("#certificateMessage").textContent = "인증번호 형식을 확인해 주세요.";
     return;
