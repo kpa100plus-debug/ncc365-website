@@ -7,7 +7,7 @@
   <title>NCC 센터장 임명장 자동발급</title>
   <link rel="stylesheet" href="css/admin-applications.css?v=20260830-1">
   <link rel="stylesheet" href="css/center-manager-certificate.css?v=20260901-1">
-  <link rel="stylesheet" href="css/admin-center-manager-certificates.css?v=20260901-1">
+  <link rel="stylesheet" href="css/admin-center-manager-certificates.css?v=20261130-layout">
 <link rel="stylesheet" href="css/admin-center-manager-a11y.css?v=20260910-1"><link rel="icon" type="image/png" sizes="48x48" href="/images/ncc-icon20-48.png"><link rel="apple-touch-icon" sizes="180x180" href="/images/ncc-icon20-180.png"></head>
 <body>
 <main class="admin-shell appointment-admin">
@@ -30,12 +30,12 @@
 
     <section class="appointment-workspace" aria-label="센터장 임명장 발급">
       <form id="appointmentForm" class="admin-form appointment-form" novalidate>
-        <div class="form-heading"><p>OFFICIAL APPOINTMENT DATA</p><h2>센터장 정보 입력</h2><span>센터장 회원을 선택하거나 아래 항목을 직접 입력할 수 있습니다. 발령일 기준 임명기간은 1년으로 자동 계산됩니다.</span></div>
+        <div class="form-heading"><p>임명장 발급</p><h2>센터장 정보 입력</h2><span>센터장 회원을 선택하거나 정보를 직접 입력하세요. 임명기간은 발령일부터 1년으로 계산됩니다.</span></div>
 
         <div class="manager-lookup">
           <label for="managerSelect">센터장 회원 선택</label>
-          <div><select id="managerSelect" name="managerId"><option value="">센터장 회원 목록을 불러온 뒤 선택</option></select><button id="loadManagersButton" type="button">센터장 회원 목록 불러오기</button></div>
-          <small id="memberLookupMessage">직접 발급할 경우 아래 성명·직책·담당지역을 입력해 주세요.</small>
+          <div class="manager-lookup-controls"><select id="managerSelect" name="managerId"><option value="">회원 목록을 불러오세요</option></select><button id="loadManagersButton" type="button">회원 목록 불러오기</button></div>
+          <small id="memberLookupMessage">직접 입력하려면 아래에 성명·직책·담당지역을 입력하세요.</small>
         </div>
 
         <div class="admin-form-grid">
