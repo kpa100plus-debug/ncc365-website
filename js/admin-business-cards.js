@@ -1,3 +1,4 @@
+import { encodeCmykJpeg, rgbToPrintCmyk } from "./ncc-print-cmyk.mjs";
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, getDocs, query, where, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -49,7 +50,7 @@ function renderQr(memberNumber) {
     const qr = window.qrcode(0, "M");
     qr.addData(url);
     qr.make();
-    target.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+    target.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 16, scalable: true });
   } else {
     target.textContent = "QR 생성 실패";
   }
@@ -204,7 +205,7 @@ async function loadMember() {
     verifiedMemberId = member.id;
     render({ quiet: true });
     message.textContent = `${verifiedMemberNumber} · ${member.name || "센터회원"}의 실제 센터정보를 불러왔습니다.`;
-    exportMessage.textContent = "앞면과 뒷면을 각각 300dpi JPG로 내려받을 수 있습니다.";
+    exportMessage.textContent = "앞면과 뒷면을 각각 CMYK 300dpi JPG로 내려받을 수 있습니다.";
     updateExportState();
   } catch (error) {
     console.error(error);
@@ -224,22 +225,30 @@ async function waitForArtwork(node) {
   })));
 }
 
-function jpegBlobWithDpi(dataUrl) {
-  const bytes = Uint8Array.from(atob(dataUrl.split(",")[1]), character => character.charCodeAt(0));
-  for (let index = 2; index < Math.min(bytes.length - 16, 64); index += 1) {
-    const jfif = bytes[index] === 0xff && bytes[index + 1] === 0xe0
-      && String.fromCharCode(...bytes.slice(index + 4, index + 9)) === "JFIF\0";
-    if (!jfif) continue;
-    bytes[index + 11] = 1;
-    bytes[index + 12] = 0x01;
-    bytes[index + 13] = 0x2c;
-    bytes[index + 14] = 0x01;
-    bytes[index + 15] = 0x2c;
-    break;
+function printIssue(node, side) {
+  const r = node.getBoundingClientRect();
+  const left=r.left+r.width*6/92, right=r.right-r.width*6/92;
+  const top=r.top+r.height*6/52, bottom=r.bottom-r.height*6/52;
+  const check=side==="front"
+    ? ".card-logo,.active-badge,.gold-chip,.front-copy,.member-panel,.ncc-seal,.card-footer-line"
+    : ".back-topline,.secure-band-head,.secure-message,.benefit-icon-list,.verification-block,.copyright";
+  const tolerance=1;
+  const centerCode=node.querySelector(".secure-band-head span");
+  if(centerCode && centerCode.scrollWidth>centerCode.clientWidth+1)return "센터코드가 인쇄 영역보다 깁니다. 입력값을 확인해 주세요.";
+  for(const el of node.querySelectorAll(check)){
+    const b=el.getBoundingClientRect();
+    if(!b.width || b.left<left-tolerance || b.right>right+tolerance || b.top<top-tolerance || b.bottom>bottom+tolerance)
+      return "안전선 밖에 놓인 정보가 있습니다. 길이가 긴 이름·센터명·연락처를 확인해 주세요.";
   }
-  return new Blob([bytes], { type: "image/jpeg" });
+  const over=(a,b)=>{const x=node.querySelector(a).getBoundingClientRect(),y=node.querySelector(b).getBoundingClientRect();return Math.min(x.right,y.right)-Math.max(x.left,y.left)>1&&Math.min(x.bottom,y.bottom)-Math.max(x.top,y.top)>1;};
+  if(side==="front" && (over(".front-copy",".member-panel")||over(".front-copy",".card-footer-line")||over(".ncc-seal",".member-panel")))return "앞면 정보가 겹칩니다. 이름·센터명·연락처 길이를 확인해 주세요.";
+  if(side==="back"){
+    const qr=node.querySelector(".card-qr");
+    if(!qr.querySelector("svg")||qr.getBoundingClientRect().width/r.width*92<16)return "인쇄용 QR 영역을 확인하지 못했습니다. 회원번호를 다시 조회해 주세요.";
+    if(over(".benefit-icon-list",".verification-block")||over(".benefit-icon-list",".copyright"))return "뒷면 정보가 겹칩니다. 다시 확인해 주세요.";
+  }
+  return "";
 }
-
 function download(blob, filename) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -268,14 +277,17 @@ async function exportCard(side) {
   const sideLabel = side === "front" ? "앞면" : "뒷면";
   exporting = true;
   updateExportState();
-  exportMessage.textContent = `${sideLabel} 300dpi JPG를 만들고 있습니다.`;
+  exportMessage.textContent = `${sideLabel} CMYK 300dpi JPG를 만들고 있습니다.`;
   $("#previewSet").classList.add("exporting");
 
   try {
     await waitForArtwork(node);
+    const issue=printIssue(node,side);
+    if(issue){exportMessage.textContent=issue;return;}
+    if([...node.querySelectorAll("img")].some(img=>!img.naturalWidth)) throw Error("Artwork did not load");
     const rect = node.getBoundingClientRect();
     const captured = await window.html2canvas(node, {
-      backgroundColor: "#fffdfa",
+      backgroundColor: "#073b32",
       scale: Math.max(2, dimensions.width / rect.width),
       useCORS: true,
       logging: false
@@ -287,9 +299,10 @@ async function exportCard(side) {
     context.imageSmoothingEnabled = true;
     context.imageSmoothingQuality = "high";
     context.drawImage(captured, 0, 0, dimensions.width, dimensions.height);
-    const blob = jpegBlobWithDpi(exact.toDataURL("image/jpeg", 0.98));
+    const cmyk = rgbToPrintCmyk(context.getImageData(0,0,dimensions.width,dimensions.height).data);
+    const blob = new Blob([encodeCmykJpeg(cmyk,dimensions.width,dimensions.height)], {type:"image/jpeg"});
     const safeName = data.name.trim().replace(/[^0-9A-Za-z가-힣_-]+/g, "-");
-    download(blob, `${data.memberNumber}_${safeName}_${side === "front" ? "front" : "back"}_92x52_300dpi.jpg`);
+    download(blob, `${data.memberNumber}_${safeName}_${side === "front" ? "front" : "back"}_92x52_CMYK_300dpi.jpg`);
     exportMessage.textContent = `${sideLabel} ${dimensions.width}×${dimensions.height}px · 300dpi JPG 다운로드를 시작했습니다.`;
   } catch (error) {
     console.error(error);
@@ -300,6 +313,10 @@ async function exportCard(side) {
     updateExportState();
   }
 }
+
+$("#showPrintGuides").addEventListener("change", event => {
+  $("#previewSet").classList.toggle("print-proof",event.currentTarget.checked);
+});
 
 form.addEventListener("submit", event => {
   event.preventDefault();
@@ -353,3 +370,4 @@ onAuthStateChanged(auth, user => {
   render({ quiet: true });
   updateExportState();
 });
+
