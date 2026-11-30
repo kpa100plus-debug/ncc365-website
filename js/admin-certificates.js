@@ -40,7 +40,7 @@ export function issuedYear(date) {
 export function nextExcellentNumber(issueDate, ledgerIds) {
   if (!Array.isArray(ledgerIds)) throw new Error("ledger_required");
   const year = issuedYear(issueDate);
-  let highest = 0;
+  let highest = 1500;
   for (const raw of ledgerIds) {
     const id = String(raw).trim().toUpperCase();
     const match = EC_CANONICAL.exec(id) || EC_LEGACY.exec(id);
