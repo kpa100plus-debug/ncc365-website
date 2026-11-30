@@ -108,6 +108,62 @@ async function lookupNumber() {
 }
 numberButton.onclick = () => void lookupNumber();
 
+const issuerButton = $("#excellent-issue"), issuedDownload = $("#excellent-issued-download"), issueStatus = $("#excellent-hold");
+let issueState = null, issuing = false, checking = null;
+async function issueRequest(init={}, suffix=""){
+ const u=auth.currentUser;
+ if(!u||u.email?.toLowerCase()!==ADMIN||$("#adminArea").hidden)throw Error("login");
+ const token=await u.getIdToken();
+ if(u.uid!==auth.currentUser?.uid)throw Error("login changed");
+ return fetch("/api/certificate-ledger/issue"+suffix,{cache:"no-store",...init,headers:{authorization:"Bearer "+token,...(init.body?{"content-type":"application/json"}:{})}});
+}
+function issueFields(){return {recipientName:(numberForm.elements.name.value||"").normalize("NFC").trim().replace(/\s+/gu," "),issuedAt:numberForm.elements.date.value,expectedNumber:numberResult.dataset.previewNumber||""};}
+function matchIssue(input=issueFields()){
+ return issueState?.recipientName===input.recipientName&&issueState.issuedAt===input.issuedAt;
+}
+function canIssue(){
+ return issueState?.state==="ready"&&matchIssue()&&issueFields().expectedNumber===issueState.certificateNumber&&numberForm.elements.palette.value==="plum"&&!$("#adminArea").hidden;
+}
+function reflectIssue(){
+ const ready=canIssue(),issued=issueState?.state==="issued"&&matchIssue();
+ issuerButton.disabled=issuing||!ready;
+ issuedDownload.hidden=!issued;
+ issueStatus.textContent=issuing?"발급대장에 저장하는 중입니다.":issued?"정상 발급 · "+issueState.certificateNumber:ready?"발급 가능 · 인증서와 인증번호가 발급대장에 저장됩니다.":issueState?.state==="number_conflict"?"이 인증번호는 이미 사용됐거나 발급 순서가 바뀌었습니다.":issueState?.state==="unavailable"?"정식 발급 연결을 확인하지 못했습니다. 인증번호 다시 확인을 눌러 주세요.":issueState?.state==="ready"?"지금은 TONEEDUS 지금봄 · 2026년 12월 1일 · 자두 배색의 정식 발급을 지원합니다.":"정식 발급 연결을 확인하는 중입니다.";
+}
+function checkIssuer(){
+ if(!numberPanel.open||$("#adminArea").hidden)return;
+ if(!checking) {
+  const uid=auth.currentUser?.uid;
+  checking=(async()=>{try{
+   const r=await issueRequest(),b=await r.json();
+   if(auth.currentUser?.uid===uid)issueState=["ready","issued","number_conflict"].includes(b.state)?b:{state:"unavailable"};
+  }catch{if(auth.currentUser?.uid===uid)issueState={state:"unavailable"};}finally{checking=null;reflectIssue();}})();
+ }
+ return checking;
+}
+numberForm.addEventListener("input",reflectIssue);
+numberForm.addEventListener("change",reflectIssue);
+numberForm.addEventListener("excellent-number-change",()=>{reflectIssue();if(numberResult.dataset.previewNumber)void checkIssuer();});
+numberPanel.addEventListener("toggle",()=>{if(numberPanel.open)void checkIssuer();});
+numberButton.addEventListener("click",()=>void checkIssuer());
+issuerButton.onclick=async()=>{
+ if(issuing||!canIssue())return;
+ issuing=true;reflectIssue();
+ try{
+  const input=issueFields(),r=await issueRequest({method:"POST",body:JSON.stringify(input)}),body=await r.json();
+  if(!r.ok||body.certificateNumber!==input.expectedNumber)throw Error("not confirmed");
+  issueState={state:"issued",certificateNumber:body.certificateNumber,recipientName:input.recipientName,issuedAt:input.issuedAt};
+  await load();
+ }catch{issueState={state:"unavailable"};await checkIssuer();if(issueState?.state==="ready")issueState={state:"unavailable"};}
+ finally{issuing=false;reflectIssue();}
+};
+issuedDownload.onclick=async()=>{
+ try{
+  const r=await issueRequest({},"?mode=download");if(!r.ok||!r.headers.get("content-type")?.startsWith("image/webp"))throw Error("not issued");
+  const url=URL.createObjectURL(await r.blob()),a=document.createElement("a");a.href=url;a.download=issueState.certificateNumber+".webp";a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
+ }catch{issueStatus.textContent="정식 인증서를 다시 불러오지 못했습니다. 인증번호 다시 확인을 눌러 주세요.";}
+};
+
 $("#loginButton").onclick = async () => {
   try {
     $("#loginError").textContent = "";
@@ -128,9 +184,11 @@ onAuthStateChanged(auth, async user => {
     $("#loginArea").hidden = true;
     $("#adminArea").hidden = false;
     scheduleNumberLookup();
+    void checkIssuer();
     await load();
   } else {
     if (user) await signOut(auth);
+    issueState=null;
     resetNumberLookup();
     $("#loginArea").hidden = false;
     $("#adminArea").hidden = true;
