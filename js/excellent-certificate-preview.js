@@ -1,3 +1,4 @@
+import { getAuth } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 export const palettes=[
  ['plum','자두 · 샴페인 골드',[41,9,30]],
  ['navy','미드나잇 네이비',[8,21,43]],
@@ -31,23 +32,6 @@ export function tintBackground(data,target,width,height){
   }
  }
 }
-export const sealColors={plum:[232,197,131],navy:[223,197,146],emerald:[224,195,139],ruby:[238,202,137],onyx:[235,204,145],sapphire:[228,204,156],royal:[233,202,156],espresso:[238,201,137],teal:[223,201,149],pine:[235,207,146]};
-export function tintSeal(data,rgb){
- let visible=0,clear=0;
- for(let i=0;i<data.length;i+=4){
-  if(data[i+3]>0)visible++;
-  if(data[i+3]===0)clear++;
-  for(let k=0;k<3;k++)data[i+k]=rgb[k];
- }
- return visible>0&&clear>0;
-}
-export async function loadSeal(file){
- if(file.size<33||file.size>4*1024*1024)throw Error('4MB 이하의 투명 PNG를 선택해 주세요.');
- const header=new DataView(await file.slice(0,24).arrayBuffer());
- if(header.getUint32(0)!==0x89504e47||header.getUint32(4)!==0x0d0a1a0a||header.getUint32(12)!==0x49484452||
-    [header.getUint32(16),header.getUint32(20)].some(size=>size<16||size>2048))throw Error('가로·세로 16~2048px 범위의 PNG를 선택해 주세요.');
- return createImageBitmap(file);
-}
 const ymd=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
 export function mount(doc=globalThis.document){
  const form=doc?.querySelector('#excellent-form');if(!form)return;
@@ -55,18 +39,32 @@ export function mount(doc=globalThis.document){
  const canvas=doc.querySelector('#excellent-canvas'),select=doc.querySelector('#excellent-palette'),save=doc.querySelector('#excellent-download');
  const ctx=canvas.getContext('2d',{willReadFrequently:true});
  for(const [key,label] of palettes)select.add(new Option(label,key));
+ const provisioning=new URLSearchParams(globalThis.location.search).get('mode')==='provision-excellent-preview';
  form.elements.date.value=ymd();
  const panel=form.closest('details');
- let sourcePromise=null,valid=false,serial=0,timer,seal=null,sealToken=0;
- const sealField=form.elements.seal,sealStatus=doc.querySelector('#excellent-seal-status');
+ let sourcePromise=null,valid=false,serial=0,timer,loadedImage=null;
+ const sealStatus=doc.querySelector('#excellent-seal-status');
  const disableSave=()=>{valid=false;save.disabled=true;};
  const cancel=()=>{serial++;clearTimeout(timer);disableSave();};
  const active=()=>admin&&!admin.hidden&&ctx&&(!panel||panel.open);
+ function clearSource(){
+  sourcePromise=null;
+  loadedImage?.close();loadedImage=null;
+ }
  function imageSource(){
   if(!sourcePromise){
-   const image=new Image();
-   image.src=new URL('../images/excellent-certificate-preview.jpg',import.meta.url).href;
-   sourcePromise=image.decode().then(()=>image).catch(err=>{sourcePromise=null;throw err;});
+   const task=(async()=>{
+    const user=getAuth().currentUser;
+    if(!user)throw Error('LOGIN_REQUIRED');
+    const res=await fetch('/api/certificate-ledger/preview-base',{cache:'no-store',
+     headers:{authorization:'Bearer '+await user.getIdToken()}});
+    if(!res.ok||res.headers.get('content-type')!=='image/png')throw Error('PREVIEW_UNAVAILABLE');
+    const img=await createImageBitmap(await res.blob());
+    if(admin.hidden||getAuth().currentUser!==user){img.close();throw Error('LOGIN_CHANGED');}
+    loadedImage=img;return img;
+   })();
+   sourcePromise=task;
+   task.catch(()=>{if(sourcePromise===task)sourcePromise=null;});
   }
   return sourcePromise;
  }
@@ -92,12 +90,13 @@ export function mount(doc=globalThis.document){
   const selected=palettes.find(([name])=>name===select.value);
   if(!selected)return;
   try{
+   if(sealStatus)sealStatus.textContent='공식 직인 불러오는 중…';
    const artwork=await imageSource();
    if(id!==serial||!active())return;
    ctx.clearRect(0,0,canvas.width,canvas.height);
    ctx.drawImage(artwork,0,0,canvas.width,canvas.height);
    const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
-   tintBackground(pixels.data,selected[2],canvas.width,canvas.height);
+   if(selected[0]!=='plum')tintBackground(pixels.data,selected[2],canvas.width,canvas.height);
    ctx.putImageData(pixels,0,0);
    ctx.fillStyle='#f6da99';drawName(validName?value:'기업명');
    ctx.font='38px "Batang","Noto Serif KR",serif';
@@ -105,22 +104,7 @@ export function mount(doc=globalThis.document){
     const [y,m,d]=date.split('-').map(Number);
     ctx.fillText(y+'년 '+m+'월 '+d+'일',528,1157);
    }else ctx.fillText('인증일',528,1157);
-   if(seal){
-    const layer=doc.createElement('canvas');
-    const scale=144/Math.max(seal.width,seal.height);
-    layer.width=Math.max(1,Math.round(seal.width*scale));layer.height=Math.max(1,Math.round(seal.height*scale));
-    const ink=layer.getContext('2d',{willReadFrequently:true});
-    ink.drawImage(seal,0,0,layer.width,layer.height);
-    const mask=ink.getImageData(0,0,layer.width,layer.height);
-    if(tintSeal(mask.data,sealColors[selected[0]])){
-     ink.putImageData(mask,0,0);
-     ctx.drawImage(layer,867-layer.width/2,1275-layer.height/2);
-     ctx.fillStyle='#20180e';ctx.fillRect(827,1261,80,28);
-     ctx.fillStyle='#ffedc9';ctx.font='bold 18px sans-serif';ctx.textAlign='center';ctx.fillText('미발급',867,1282);
-    }else if(sealStatus)sealStatus.textContent='배경이 투명한 직인 PNG를 선택해 주세요.';
-   }
-   ctx.fillStyle='#f6da99';
-   ctx.font='20px "Malgun Gothic",sans-serif';ctx.fillText('정식 인증번호 미배정',528,1427);
+   if(sealStatus)sealStatus.textContent='공식 직인 자동 적용 · 미발급 미리보기';
    canvas.setAttribute('aria-label',(validName?value+' ':'')+'우수기업 인증서 미리보기 · '+selected[1]+' · 발급되지 않음');
    canvas.hidden=false;
    valid=validName&&validDate&&form.checkValidity();
@@ -130,27 +114,36 @@ export function mount(doc=globalThis.document){
   }catch{
    if(id!==serial||!active())return;
    canvas.hidden=true;
-   status.textContent='서식 이미지를 불러오지 못했습니다. 배색을 다시 골라 주세요.';
+   if(sealStatus)sealStatus.textContent='서버에서 공식 직인을 불러오지 못했습니다.';
+   status.textContent='미리보기 영역을 다시 열어 주세요.';
   }
  }
  panel?.addEventListener('toggle',()=>{if(panel.open)void render();else cancel();});
- sealField?.addEventListener('change',async()=>{
-  const token=++sealToken;
-  seal?.close();seal=null;void render();
-  if(sealStatus)sealStatus.textContent='';
-  const file=sealField.files?.[0];if(!file)return;
-  try{
-   const bitmap=await loadSeal(file);
-   if(token!==sealToken||!active()){bitmap.close();return;}
-   seal=bitmap;void render();
-  }catch(error){if(token===sealToken&&sealStatus)sealStatus.textContent=error.message||'직인 파일을 읽을 수 없습니다.';}
- });
- if(admin&&sealField&&typeof MutationObserver!=='undefined')new MutationObserver(()=>{
-  if(!admin.hidden)return;
-  sealToken++;seal?.close();seal=null;sealField.value='';
-  if(sealStatus)sealStatus.textContent='';
-  cancel();ctx?.clearRect(0,0,canvas.width,canvas.height);
+ if(admin&&typeof MutationObserver!=='undefined')new MutationObserver(()=>{
+  if(admin.hidden){cancel();clearSource();ctx.clearRect(0,0,canvas.width,canvas.height);canvas.hidden=true;}
+  else if(panel?.open)void render();
  }).observe(admin,{attributes:true,attributeFilter:['hidden']});
+
+ if(provisioning){
+  const setup=doc.createElement('fieldset');
+  const caption=doc.createElement('legend');caption.textContent='관리자 전용 초기 연결';
+  const file=doc.createElement('input');file.type='file';file.accept='image/png';file.setAttribute('aria-label','서버 서식 초기 연결');
+  const apply=doc.createElement('button');apply.type='button';apply.textContent='서버 서식 연결';
+  setup.append(caption,file,apply);form.prepend(setup);
+  apply.addEventListener('click',async()=>{
+   if(!active()||!file.files?.[0]||apply.disabled)return;
+   apply.disabled=true;
+   try{
+    const user=getAuth().currentUser;if(!user)throw Error('LOGIN');
+    const r=await fetch('/api/certificate-ledger/preview-base',{method:'PUT',cache:'no-store',
+       headers:{authorization:'Bearer '+await user.getIdToken(),'content-type':'image/png'},body:file.files[0]});
+    file.value='';
+    if(!r.ok)throw Error('UPLOAD_FAILED');
+    setup.remove();clearSource();void render();
+   }catch{if(sealStatus)sealStatus.textContent='서버 서식 연결을 확인하지 못했습니다.';}
+   finally{apply.disabled=false;}
+  });
+ }
  select.addEventListener('change',()=>void render());
  for(const field of [form.elements.name,form.elements.date]){
   field.addEventListener('input',()=>{cancel();timer=setTimeout(render,120);});
@@ -165,3 +158,4 @@ export function mount(doc=globalThis.document){
  });
 }
 if(typeof document!=='undefined')mount();
+
