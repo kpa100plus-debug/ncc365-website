@@ -19,7 +19,7 @@ concurrency:
 jobs:
   deploy:
     if: ${{ github.ref == 'refs/heads/main' }}
-    name: Verify, deploy, and recheck both Pages sites
+    name: Verify, deploy, and recheck authorized Pages sites
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -28,6 +28,7 @@ jobs:
       ADSENSE_CLIENT_ID: ca-pub-3207271051639372
       ADSENSE_PUBLISHER_ID: pub-3207271051639372
       WRANGLER_VERSION: 4.127.1
+      ARCANA_ONLY: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[Arcana-Only]') }}
 
     steps:
       - name: Checkout
@@ -74,8 +75,10 @@ jobs:
           download "https://arcana-day.pages.dev/tarot-hero.png" "$arcana/tarot-hero.png"
           download "https://arcana-day.pages.dev/tarot-spread.png" "$arcana/tarot-spread.png"
           download "https://arcana-day.pages.dev/og.png" "$arcana/og.png"
-          download "https://daily-fortune-now.pages.dev/hero-v2.png" "$fortune/hero-v2.png"
-          download "https://daily-fortune-now.pages.dev/og.png" "$fortune/og.png"
+          if [ "$ARCANA_ONLY" != "true" ]; then
+            download "https://daily-fortune-now.pages.dev/hero-v2.png" "$fortune/hero-v2.png"
+            download "https://daily-fortune-now.pages.dev/og.png" "$fortune/og.png"
+          fi
 
       - name: Validate every prepared page and asset
         shell: bash
@@ -183,19 +186,21 @@ jobs:
             }
 
             const fortune = found.get('daily-fortune-now');
-            if (!fortune) throw new Error('Required Cloudflare Pages project is missing or inaccessible: daily-fortune-now');
             const arcana = found.get('arcana-day');
+            const arcanaOnly = process.env.ARCANA_ONLY === 'true';
+            if (!fortune && !arcanaOnly) throw new Error('Required Cloudflare Pages project is missing or inaccessible: daily-fortune-now');
+            if (!arcana && arcanaOnly) throw new Error('Required Cloudflare Pages project is missing or inaccessible: arcana-day');
             const output = process.env.GITHUB_OUTPUT;
-            for (const id of [fortune.accountId, arcana?.accountId].filter(Boolean)) console.log(`::add-mask::${id}`);
+            for (const id of [fortune?.accountId, arcana?.accountId].filter(Boolean)) console.log(`::add-mask::${id}`);
             fs.appendFileSync(output, [
-              `fortune_account_id=${fortune.accountId}`,
-              `fortune_branch=${fortune.project.production_branch || 'main'}`,
+              `fortune_account_id=${fortune?.accountId || ''}`,
+              `fortune_branch=${fortune?.project?.production_branch || 'main'}`,
               `arcana_present=${Boolean(arcana)}`,
               `arcana_account_id=${arcana?.accountId || ''}`,
               `arcana_branch=${arcana?.project?.production_branch || 'main'}`,
               ''
             ].join('\n'));
-            console.log(`Verified daily-fortune-now; arcana-day accessible=${Boolean(arcana)}`);
+            console.log(`daily-fortune-now accessible=${Boolean(fortune)}; arcana-day accessible=${Boolean(arcana)}; targeted Arcana only=${arcanaOnly}`);
           })().catch((error) => {
             console.error(`::error::${error.message}`);
             process.exitCode = 1;
@@ -214,6 +219,7 @@ jobs:
             --commit-message "Revenue site maintenance ${GITHUB_SHA}"
 
       - name: Deploy Daily Fortune Now to production
+        if: ${{ env.ARCANA_ONLY != 'true' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -224,6 +230,7 @@ jobs:
             --commit-message "Revenue site maintenance ${GITHUB_SHA}"
 
       - name: Verify Daily Fortune Now AdSense installation
+        if: ${{ env.ARCANA_ONLY != 'true' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -264,6 +271,10 @@ jobs:
             if [ "$ads" = "$expected_ads" ] \
               && grep -Fq "name=\"google-adsense-account\" content=\"${ADSENSE_CLIENT_ID}\"" <<< "$home" \
               && grep -Fq "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT_ID}" <<< "$home"; then
+              if [ "$ARCANA_ONLY" = "true" ]; then
+                grep -Fq "arcana-polish.css" <<< "$home" || { sleep 5; continue; }
+                curl --fail --silent --show-error --location "https://arcana-day.pages.dev/arcana-polish.js?deploy=${GITHUB_RUN_ID}-${attempt}" >/dev/null || { sleep 5; continue; }
+              fi
               echo "Arcana Day production verification passed."
               exit 0
             fi
@@ -279,7 +290,11 @@ jobs:
             echo "## AdSense microsites deployment"
             echo
             echo "- Arcana Day in this Cloudflare account: ${{ steps.projects.outputs.arcana_present }}"
-            echo "- Daily Fortune Now: https://daily-fortune-now.pages.dev/"
+            if [ "$ARCANA_ONLY" = "true" ]; then
+              echo "- Daily Fortune Now unchanged (Arcana-only release)"
+            else
+              echo "- Daily Fortune Now: https://daily-fortune-now.pages.dev/"
+            fi
             echo "- Publisher: ${ADSENSE_PUBLISHER_ID}"
             echo "- Result: source validation, production deployment, and live verification passed"
           } >> "$GITHUB_STEP_SUMMARY"
