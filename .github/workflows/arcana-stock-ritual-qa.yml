@@ -1,0 +1,42 @@
+name: Arcana actual stock-film isolated browser QA
+on:
+  push:
+    branches: ['work/arcana-stock-ritual-qa-20261230']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.ref == 'refs/heads/work/arcana-stock-ritual-qa-20261230'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Overlay approved exact video and interaction on live baseline
+        run: |
+          mkdir -p "$RUNNER_TEMP/arcana" "$RUNNER_TEMP/screenshots"
+          unzip -q .github/assets/adsense-microsites-text.zip 'arcana-day.pages.dev/*' -d "$RUNNER_TEMP/arcana"
+          src=.github/microsites/stock-ritual
+          dest="$RUNNER_TEMP/arcana/arcana-day.pages.dev"
+          cp "$src/index.html" "$dest/"
+          cp "$src/app.mjs" "$dest/deck-v2/"
+          mkdir -p "$dest/ritual"
+          cp "$src/ritual.css" "$src/ritual.mp4" "$src/poster.webp" "$src/velvet.webp" "$src/SOURCE.txt" "$dest/ritual/"
+          echo '7a6bddb3118052b0a609c4dc6e625800612fc2fde42c0a8f7a799c2f53604dcc  '"$dest/ritual/ritual.mp4" | sha256sum -c -
+          cp "$src/qa-stock.mjs" "$RUNNER_TEMP/qa-stock.mjs"
+      - name: Pinned isolated browser package
+        run: |
+          test -x /usr/bin/google-chrome
+          npm install --prefix "$RUNNER_TEMP/arcana-browser" --ignore-scripts --no-audit --no-fund --no-package-lock playwright-core@1.56.1
+      - name: Real film playback and real card selection in Chrome
+        run: |
+          QA_PLAYWRIGHT="$RUNNER_TEMP/arcana-browser/node_modules/playwright-core" node "$RUNNER_TEMP/qa-stock.mjs" "$RUNNER_TEMP/arcana/arcana-day.pages.dev" "$RUNNER_TEMP/screenshots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arcana-stock-ritual-evidence
+          path: ${{ runner.temp }}/screenshots
+          if-no-files-found: warn
+          retention-days: 3
