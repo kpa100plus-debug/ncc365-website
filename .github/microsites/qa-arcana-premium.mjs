@@ -3,7 +3,8 @@ import path from 'node:path';
 import http from 'node:http';
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
-import { chromium } from 'playwright';
+import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url);const {chromium}=require(process.env.QA_PLAYWRIGHT);
 const root=path.resolve(process.argv[2]),out=path.resolve(process.argv[3]);await fs.mkdir(out,{recursive:true});
 const src=await import(pathToFileURL(path.join(root,'deck-v2/engine.mjs')));
 const {cards}=await import(pathToFileURL(path.join(root,'deck-v2/meanings.mjs')));
@@ -26,15 +27,15 @@ assert.equal(src.parse('https://arcana-day.pages.dev/?theme=love&spread=2&card=1
 const manifest=JSON.parse(await fs.readFile(path.join(root,'deck-v2/art-manifest.json'),'utf8'));
 assert.equal(manifest.filter(x=>Number.isInteger(x.id)).length,22);
 const crypto=await import('node:crypto');for(const x of manifest){const b=await fs.readFile(path.join(root,'deck-v2',x.asset));assert.equal(b.byteLength,x.bytes);assert.equal(crypto.createHash('sha256').update(b).digest('hex'),x.asset_sha256)}
-const contentTypes={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png'};
+const contentTypes={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff':'font/woff'};
 const server=http.createServer(async(req,res)=>{try{let p=decodeURIComponent(new URL(req.url,'http://localhost').pathname);let f=path.resolve(root,'.'+p);if(!f.startsWith(root+path.sep)&&f!==root){res.writeHead(403).end();return}if((await fs.stat(f)).isDirectory())f=path.join(f,'index.html');res.writeHead(200,{'Content-Type':contentTypes[path.extname(f)]||'application/octet-stream'});res.end(await fs.readFile(f))}catch{res.writeHead(404).end()}});
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const base='http://127.0.0.1:'+server.address().port+'/';
-const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
 try{
  const ctx=await browser.newContext({viewport:{width:390,height:844},locale:'ko-KR',permissions:['clipboard-read','clipboard-write'],reducedMotion:'reduce'});
  await ctx.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());const p=await ctx.newPage(),errs=[];p.on('pageerror',e=>errs.push(String(e)));p.on('dialog',d=>d.accept());
- const load=async(q)=>{await p.goto(base+q);await p.waitForSelector('.deck-card');};
- await load('?lang=ko');
+ const load=async(q)=>{await p.goto(base+q);await p.waitForSelector('.deck-card');await p.evaluate(()=>document.fonts.ready);};
+ await load('?lang=ko');assert(await p.evaluate(()=>document.fonts.check('16px ArcanaKR','오늘의 리딩')));
  const widths=[320,390,430,768,1280];
  for(const w of widths){await p.setViewportSize({width:w,height:900});await p.waitForTimeout(70);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`home overflow ${w}`);await p.screenshot({path:path.join(out,`home-${w}.png`),fullPage:true})}
  let actualCards=0;

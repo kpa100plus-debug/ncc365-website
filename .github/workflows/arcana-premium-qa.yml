@@ -23,17 +23,23 @@ jobs:
           for asset in tarot-hero.png tarot-spread.png og.png; do
             curl --fail --location --silent --show-error "https://arcana-day.pages.dev/$asset" -o "$RUNNER_TEMP/arcana/arcana-day.pages.dev/$asset"
             sha256sum "$RUNNER_TEMP/arcana/arcana-day.pages.dev/$asset"
+            case "$asset" in
+              tarot-spread.png) expected=b9bb63615a4497bf7d46106c849ec3506ae538d60c404dfe69a5cc483d97058b;;
+              *) expected=4473cc658b326dce0118050f9374c6b32ed2b988927dea25fe311e39de9210ed;;
+            esac
+            printf "%s  %s\n" "$expected" "$RUNNER_TEMP/arcana/arcana-day.pages.dev/$asset" | sha256sum --check
           done
           cp .github/microsites/qa-arcana-premium.mjs "$RUNNER_TEMP/qa/"
       - name: Install public Playwright QA package, no deploy credentials
         run: |
           cd "$RUNNER_TEMP/qa"
-          npm install --no-save --package-lock=false playwright@1.58.2
-          npx playwright install --with-deps chromium
+          test -x /usr/bin/google-chrome
+          /usr/bin/google-chrome --version
+          npm install --prefix "$RUNNER_TEMP/arcana-browser" --ignore-scripts --no-audit --no-fund --no-package-lock playwright-core@1.56.1
       - name: Actual isolated browser and source checks
         run: |
           cd "$RUNNER_TEMP/qa"
-          node qa-arcana-premium.mjs "$RUNNER_TEMP/arcana/arcana-day.pages.dev" "$RUNNER_TEMP/screenshots"
+          QA_PLAYWRIGHT="$RUNNER_TEMP/arcana-browser/node_modules/playwright-core" node qa-arcana-premium.mjs "$RUNNER_TEMP/arcana/arcana-day.pages.dev" "$RUNNER_TEMP/screenshots"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
