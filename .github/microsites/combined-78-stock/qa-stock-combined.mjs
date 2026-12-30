@@ -11,7 +11,7 @@ try{
  await ctx.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());p=await ctx.newPage();p.on('pageerror',e=>result.pageErrors.push(String(e)));p.on('dialog',d=>d.accept());const stage=p.locator('.ritual-stage');
  const load=async(q)=>{await p.goto(base+q);await p.waitForSelector('.ritual-stage',{state:'attached'});await p.evaluate(()=>document.fonts.ready)};
  const ready=async()=>{await p.waitForFunction(()=>document.querySelector('.ritual-stage')?.dataset.phase==='ready',{},{timeout:18000});assert(await p.locator('.deck-card:not(:disabled)').count()>0)};
- const scroll=()=>stage.scrollIntoViewIfNeeded();
+ const scroll=()=>p.evaluate(()=>document.querySelector('.ritual-stage')?.scrollIntoView({block:'center',behavior:'instant'}));
  await load('?lang=ko&mode=three&theme=career&date=2026-12-30&seed=stockqa&deck=full');await scroll();
  await p.waitForFunction(()=>{let v=document.querySelector('#ritual-film');return v&&v.currentTime>.5});
  const v=p.locator('#ritual-film');
