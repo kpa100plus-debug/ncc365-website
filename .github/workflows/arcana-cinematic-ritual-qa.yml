@@ -24,13 +24,14 @@ jobs:
           cp "$src/app.mjs" "$dest/deck-v2/"
           mkdir -p "$dest/ritual"
           cp "$src/ritual.css" "$dest/ritual/"
-          python "$src/prepare-assets.py" "$src" "$dest/ritual"
+          python -m pip install --disable-pip-version-check Pillow==11.3.0 2>&1 | tee "$RUNNER_TEMP/screenshots/pillow-install.log"
+          python "$src/prepare-assets.py" "$src" "$dest/ritual" 2>&1 | tee "$RUNNER_TEMP/screenshots/assets.log"
           cp "$src/qa-ritual.mjs" "$RUNNER_TEMP/qa-ritual.mjs"
       - name: Pinned isolated browser package
         run: |
           test -x /usr/bin/google-chrome
           npm install --prefix "$RUNNER_TEMP/arcana-browser" --ignore-scripts --no-audit --no-fund --no-package-lock playwright-core@1.56.1
-      - name: Actual live-action ritual motion and interactive browser verification
+      - name: Actual layered ritual motion and interactive browser verification
         run: |
           QA_PLAYWRIGHT="$RUNNER_TEMP/arcana-browser/node_modules/playwright-core" node "$RUNNER_TEMP/qa-ritual.mjs" "$RUNNER_TEMP/arcana/arcana-day.pages.dev" "$RUNNER_TEMP/screenshots"
       - name: Assemble actual compositor frames into silent preview
