@@ -1,0 +1,31 @@
+name: Arcana exact read-only archive transport QA
+on:
+  push:
+    branches: ['work/arcana-combined-transport-qa-20261230']
+permissions:
+  contents: read
+jobs:
+  assembly:
+    if: github.ref == 'refs/heads/work/arcana-combined-transport-qa-20261230'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Reconstruct and validate approved exact archive
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/proof"
+          archive="$(bash .github/microsites/assemble-arcana-archive.sh .github/assets/adsense-microsites-text.zip "$RUNNER_TEMP/assembled.zip" .github/assets/arcana78-stock-20261230)"
+          printf '%s  %s\n' 5bd226b246791a3257ba534432f4072af2d951ad8487b9b33a95d75cc070ca81 "$archive" | sha256sum -c - | tee "$RUNNER_TEMP/proof/archive.txt"
+          python - "$archive" <<'PY'
+          import sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              assert z.testzip() is None
+              print("Verified",len(z.namelist()),"archive entries")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arcana-transport-exact-proof
+          path: ${{ runner.temp }}/proof
+          if-no-files-found: error
+          retention-days: 3

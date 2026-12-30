@@ -1,0 +1,11 @@
+# Arcana Day full78 + actual filmed ritual release — 2026-12-30
+REF-ARCANA-FULL78-STOCK-ROLLFORWARD-20261230-KST
+
+- Validated exact QA commit: `68864880d0c0ad052aeeb57805b5a4df5ba42432`; hosted matrix run 52746693959, 156 directions, 90 locale-width checks, 2,808 URL roundtrips, 33,696 contexts, 500 deals, actual 11.041667s video natural end, card choice/save/share/fallback.
+- Candidate exact ZIP: 23,996,065 bytes SHA256 `5bd226b246791a3257ba534432f4072af2d951ad8487b9b33a95d75cc070ca81`.
+- Original 22-card ZIP remains at `.github/assets/adsense-microsites-text.zip` SHA256 `6e8bc0c25b6dd7b0c688adc9769e5c888409e1a5840013c2f00ca610b44943dd`; 32 non-Arcana entries are byte-identical.
+- Connector cannot move one 24MB binary blob; six smaller exact binary parts under `.github/assets/arcana78-stock-20261230/` are transport only. The read-only deployment workflow reconstructs the approved archive into the runner temp directory, checks all hashes and CRC, and validates the rest of the unmodified deployment workflow. No new permission, credentials, payment, or production write from QA.
+- Current release uses `[CF-Pages-Skip] [Arcana-Only]`; Fortune deployment and verification remain skipped. Do not trigger an unrelated-site deployment for this release.
+- Future release: start from the canonical assembled archive using `bash .github/microsites/assemble-arcana-archive.sh .github/assets/adsense-microsites-text.zip /tmp/current-microsites.zip .github/assets/arcana78-stock-20261230`. Carry forward all Arcana source and untouched other-site entries. Update the part manifest and assembly expectations intentionally or retire the manifest only when a new complete ZIP is committed. Silent fallback to the legacy 22-card ZIP is forbidden.
+- Rollback if specifically authorized: revert only this release commit (parts, helper, production workflow assembly change) to main base 35898d1052c590b27fa09de309050dfe1bfda25c and use the same existing target-only Arcana deployment marker; legacy archive remains byte-identical.
+- Film source: `arcana-day.pages.dev/ritual/SOURCE.txt` in candidate. Licensed Pexels actual stock footage; no generated hands, no audio; showing preparation footage separately from deterministic digital selections.
