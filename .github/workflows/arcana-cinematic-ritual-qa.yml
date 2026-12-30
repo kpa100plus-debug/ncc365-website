@@ -1,0 +1,48 @@
+name: Arcana cinematic ritual isolated browser QA
+on:
+  push:
+    branches: ['work/arcana-cinematic-ritual-qa-20261230']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.ref == 'refs/heads/work/arcana-cinematic-ritual-qa-20261230'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Exact deployed baseline with isolated prototype overlay
+        run: |
+          mkdir -p "$RUNNER_TEMP/arcana" "$RUNNER_TEMP/screenshots"
+          unzip -q .github/assets/adsense-microsites-text.zip 'arcana-day.pages.dev/*' -d "$RUNNER_TEMP/arcana"
+          src=.github/microsites/ritual-prototype
+          dest="$RUNNER_TEMP/arcana/arcana-day.pages.dev"
+          cp "$src/index.html" "$dest/"
+          cp "$src/app.mjs" "$dest/deck-v2/"
+          mkdir -p "$dest/ritual"
+          cp "$src/ritual.css" "$dest/ritual/"
+          python "$src/prepare-assets.py" "$src" "$dest/ritual"
+          cp "$src/qa-ritual.mjs" "$RUNNER_TEMP/qa-ritual.mjs"
+      - name: Pinned isolated browser package
+        run: |
+          test -x /usr/bin/google-chrome
+          npm install --prefix "$RUNNER_TEMP/arcana-browser" --ignore-scripts --no-audit --no-fund --no-package-lock playwright-core@1.56.1
+      - name: Actual live-action ritual motion and interactive browser verification
+        run: |
+          QA_PLAYWRIGHT="$RUNNER_TEMP/arcana-browser/node_modules/playwright-core" node "$RUNNER_TEMP/qa-ritual.mjs" "$RUNNER_TEMP/arcana/arcana-day.pages.dev" "$RUNNER_TEMP/screenshots"
+      - name: Assemble actual compositor frames into silent preview
+        if: always()
+        run: |
+          if test -f "$RUNNER_TEMP/screenshots/frames/000.png"; then
+            ffmpeg -hide_banner -loglevel error -y -framerate 8 -i "$RUNNER_TEMP/screenshots/frames/%03d.png" -vf 'pad=ceil(iw/2)*2:ceil(ih/2)*2' -c:v libx264 -pix_fmt yuv420p -movflags +faststart "$RUNNER_TEMP/screenshots/ritual-preview.mp4"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arcana-cinematic-ritual-evidence
+          path: ${{ runner.temp }}/screenshots
+          if-no-files-found: warn
+          retention-days: 3

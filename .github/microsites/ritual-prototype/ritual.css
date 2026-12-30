@@ -1,0 +1,66 @@
+/* Cinematic 2.5-D original still/sprite animation. Cards remain semantic buttons. */
+.ritual-stage{position:relative;width:100%;max-width:1000px;aspect-ratio:16/10;margin:auto;border:1px solid #866b49;border-radius:5px;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 20%,#67412f,#29151d 54%,#170d15 100%);box-shadow:0 22px 60px #0006}
+.ritual-stage[hidden]{display:none!important}
+.ritual-scene{position:absolute;inset:0;background:url('/ritual/reader.webp') center 0/100% auto no-repeat;z-index:-2}
+.ritual-stage::after{content:"";position:absolute;inset:50% 0 0;background:linear-gradient(transparent,#15090e99);z-index:-1;pointer-events:none}
+.ritual-info{position:absolute;inset:auto 14px 13px;display:flex;align-items:center;justify-content:center;gap:12px;min-height:40px;text-align:center;z-index:5}
+.ritual-info p{color:#f6dfb4;font-weight:700;letter-spacing:.02em;font-size:.94rem;text-shadow:0 2px 6px #000;line-height:1.35}
+#ritual-skip{font-size:.75rem;min-height:38px;padding:6px 11px;background:#21151ee8;border-color:#af8e62;white-space:nowrap}
+#ritual-skip[hidden]{display:none}
+.ritual-stage .deck-v2{position:absolute;inset:0;width:100%;max-width:none!important;display:block!important;pointer-events:none;margin:0;z-index:2}
+.ritual-stage .deck-card{position:absolute;left:var(--x);top:var(--y);width:clamp(44px,11.5%,112px);transform:translate(-50%,-50%) rotate(var(--angle));pointer-events:auto;--x:calc(14% + var(--n)*18%);--y:70%;--angle:0deg}
+.ritual-stage .deck-card:nth-child(1){--angle:-7deg}
+.ritual-stage .deck-card:nth-child(2){--angle:-4deg}
+.ritual-stage .deck-card:nth-child(4){--angle:4deg}
+.ritual-stage .deck-card:nth-child(5){--angle:7deg}
+.ritual-stage .deck-v2.three:not(.opened) .deck-card{--x:calc(10% + var(--n)*13.333%);width:clamp(44px,10.5%,94px)}
+.ritual-stage .deck-v2.three:not(.opened) .deck-card:nth-child(6){--angle:5deg}
+.ritual-stage .deck-v2.three:not(.opened) .deck-card:nth-child(7){--angle:8deg}
+.ritual-stage .deck-v2.opened .deck-card{--x:50%;--angle:0deg;width:min(20%,150px)}
+.ritual-stage .deck-v2.opened.three .deck-card{--x:calc(30% + var(--n)*20%)}
+.ritual-stage .deck-card .card-inner{box-shadow:0 10px 16px #000b,0 1px 2px #000b}
+.ritual-stage .deck-card .back-face,.ritual-stage .deck-card .front-face{border-radius:5px}
+.ritual-stage .deck-card.selected{z-index:4}
+.ritual-stage .deck-card.selected:not(.is-open) .card-inner{transform:translateY(-6px);outline-color:#efca84}
+.ritual-stage[data-phase=pending] .deck-card{visibility:hidden}
+.ritual-stage[data-phase=shuffle] .deck-card{pointer-events:none;animation:deal-card 3.1s cubic-bezier(.22,.7,.18,1) both;animation-delay:calc(var(--n)*.035s)}
+@keyframes deal-card{0%,47%{left:50%;top:48%;transform:translate(-50%,-50%) scale(.64) rotate(-10deg);opacity:0}48%{opacity:1}64%{left:53%;top:53%;transform:translate(-50%,-50%) scale(.8) rotate(7deg)}100%{left:var(--x);top:var(--y);transform:translate(-50%,-50%) scale(1) rotate(var(--angle));opacity:1}}
+.ritual-hand{pointer-events:none;position:absolute;top:31%;width:27%;height:36%;background-size:contain;background-repeat:no-repeat;z-index:4;opacity:0;filter:drop-shadow(0 10px 8px #0005);transform-origin:center top}
+.ritual-hand.left{left:20%;background-image:url('/ritual/hand-left.webp')}
+.ritual-hand.right{right:19%;background-image:url('/ritual/hand-right.webp')}
+.ritual-stage[data-phase=shuffle] .ritual-hand.left{animation:hand-left 3.32s ease-in-out both}
+.ritual-stage[data-phase=shuffle] .ritual-hand.right{animation:hand-right 3.32s ease-in-out both}
+@keyframes hand-left{0%{opacity:0;transform:translate(-18%,-11%) rotate(-6deg)}10%,90%{opacity:1}24%{transform:translate(31%,12%) rotate(-11deg)}37%{transform:translate(9%,2%) rotate(6deg)}46%{transform:translate(25%,16%) rotate(-7deg)}57%{transform:translate(3%,8%) rotate(3deg)}72%{transform:translate(-16%,0) rotate(-4deg)}100%{opacity:0;transform:translate(-20%,-10%) rotate(-7deg)}}
+@keyframes hand-right{0%{opacity:0;transform:translate(18%,-10%) rotate(7deg)}10%,90%{opacity:1}24%{transform:translate(-34%,18%) rotate(9deg)}37%{transform:translate(-5%,3%) rotate(-7deg)}46%{transform:translate(-25%,12%) rotate(6deg)}57%{transform:translate(-71%,21%) rotate(10deg)}80%{transform:translate(16%,25%) rotate(-5deg)}100%{opacity:0;transform:translate(18%,-10%) rotate(7deg)}}
+.ritual-stack{position:absolute;left:50%;top:51%;width:12%;aspect-ratio:2/3;transform:translate(-50%,-50%) scale(.65);z-index:3;pointer-events:none;opacity:0}
+.ritual-stage[data-phase=pending] .ritual-stack{opacity:1}
+.ritual-stage[data-phase=shuffle] .ritual-stack{animation:stack-hide 3.32s both}
+.ritual-stack i{position:absolute;inset:0;border-radius:4px;background:#261b23 url('/deck-v2/back.webp') center/100% 100% no-repeat;box-shadow:1px 2px 0 #bba176,0 4px 6px #0008;transform:translate(calc(var(--j)*2px),calc(var(--j)*-1px))}
+.ritual-stack i:nth-child(1){--j:0}.ritual-stack i:nth-child(2){--j:1}.ritual-stack i:nth-child(3){--j:2}.ritual-stack i:nth-child(4){--j:3}.ritual-stack i:nth-child(5){--j:4}.ritual-stack i:nth-child(6){--j:5}
+.ritual-stage[data-phase=shuffle] .ritual-stack i:nth-child(odd){animation:riffle-left 1.5s ease-in-out both;animation-delay:calc(var(--j)*.035s)}
+.ritual-stage[data-phase=shuffle] .ritual-stack i:nth-child(even){animation:riffle-right 1.5s ease-in-out both;animation-delay:calc(var(--j)*.035s)}
+@keyframes stack-hide{0%,47%{opacity:1}63%,100%{opacity:0}}
+@keyframes riffle-left{0%,100%{transform:translate(calc(var(--j)*2px),calc(var(--j)*-1px))}30%{transform:translate(-65%,-14%) rotate(-18deg)}65%{transform:translate(-13%,-14%) rotate(-7deg)}}
+@keyframes riffle-right{0%,100%{transform:translate(calc(var(--j)*2px),calc(var(--j)*-1px))}30%{transform:translate(62%,-18%) rotate(18deg)}65%{transform:translate(13%,-4%) rotate(8deg)}}
+@media(max-width:780px){
+.ritual-stage{aspect-ratio:4/5;max-width:510px}
+.ritual-scene{background-size:auto 58%;background-position:center top}
+.ritual-stage::after{inset:42% 0 0;background:linear-gradient(transparent,#160c15a6)}
+.ritual-stage .deck-card{--x:calc(22% + var(--n)*28%);--y:58%;width:22%}
+.ritual-stage .deck-card:nth-child(n+4){--x:calc(36% + (var(--n) - 3)*28%);--y:80%}
+.ritual-stage .deck-v2.three:not(.opened) .deck-card{--x:calc(15% + var(--n)*23.333%);--y:59%;width:18.5%}
+.ritual-stage .deck-v2.three:not(.opened) .deck-card:nth-child(n+5){--x:calc(26% + (var(--n) - 4)*24%);--y:81%}
+.ritual-stage .deck-v2.opened .deck-card{--x:50%;--y:68%;width:29%}
+.ritual-stage .deck-v2.opened.three .deck-card{--x:calc(18% + var(--n)*32%);--y:68%;width:26%}
+.ritual-hand{top:29%;width:35%;height:28%}.ritual-hand.left{left:12%}.ritual-hand.right{right:12%}
+.ritual-stack{top:47%;width:20%}
+.ritual-info{inset:auto 8px 5px;gap:6px;min-height:33px}
+.ritual-info p{font-size:.78rem}.ritual-info button{font-size:.68rem;min-height:32px;padding:4px 7px}
+}
+@media(max-width:360px){.ritual-stage{aspect-ratio:3/4}.ritual-info{flex-wrap:wrap;gap:2px}.ritual-info p{font-size:.73rem}.ritual-stage .deck-card .position{font-size:.68rem}}
+@media(prefers-reduced-motion:reduce){.ritual-stage .deck-card,.ritual-hand,.ritual-stack,.ritual-stack i{animation:none!important}}
+/* One card is dealt at a time, not a simultaneous fan animation. */
+.ritual-stage[data-phase=shuffle] .deck-card{animation:deal-single .62s cubic-bezier(.22,.7,.18,1) both;animation-delay:calc(1.5s + var(--n)*.19s)}
+@keyframes deal-single{0%{visibility:hidden;left:50%;top:48%;transform:translate(-50%,-50%) scale(.66) rotate(-8deg)}1%{visibility:visible}30%{left:53%;top:53%;transform:translate(-50%,-50%) scale(.79) rotate(5deg)}100%{visibility:visible;left:var(--x);top:var(--y);transform:translate(-50%,-50%) scale(1) rotate(var(--angle))}}
+.ritual-scene{background-image:url('/ritual/reader.webp'),url('/tarot-spread.png')}
+.ritual-stage .deck-card:focus-visible{outline-offset:1px}
