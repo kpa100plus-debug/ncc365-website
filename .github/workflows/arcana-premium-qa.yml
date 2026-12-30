@@ -1,0 +1,43 @@
+name: Arcana premium isolated browser QA
+on:
+  push:
+    branches: ['work/arcana-premium-qa-20261230']
+    paths: ['.github/assets/adsense-microsites-text.zip','.github/microsites/qa-arcana-premium.mjs','.github/workflows/arcana-premium-qa.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.ref == 'refs/heads/work/arcana-premium-qa-20261230'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Prepare only the Arcana archive
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/arcana" "$RUNNER_TEMP/qa"
+          unzip -q .github/assets/adsense-microsites-text.zip 'arcana-day.pages.dev/*' -d "$RUNNER_TEMP/arcana"
+          for asset in tarot-hero.png tarot-spread.png og.png; do
+            curl --fail --location --silent --show-error "https://arcana-day.pages.dev/$asset" -o "$RUNNER_TEMP/arcana/arcana-day.pages.dev/$asset"
+            sha256sum "$RUNNER_TEMP/arcana/arcana-day.pages.dev/$asset"
+          done
+          cp .github/microsites/qa-arcana-premium.mjs "$RUNNER_TEMP/qa/"
+      - name: Install public Playwright QA package, no deploy credentials
+        run: |
+          cd "$RUNNER_TEMP/qa"
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Actual isolated browser and source checks
+        run: |
+          cd "$RUNNER_TEMP/qa"
+          node qa-arcana-premium.mjs "$RUNNER_TEMP/arcana/arcana-day.pages.dev" "$RUNNER_TEMP/screenshots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arcana-browser-qa
+          path: ${{ runner.temp }}/screenshots
+          if-no-files-found: warn
+          retention-days: 3
