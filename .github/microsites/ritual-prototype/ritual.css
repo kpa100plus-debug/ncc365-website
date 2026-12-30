@@ -64,3 +64,18 @@
 @keyframes deal-single{0%{visibility:hidden;left:50%;top:48%;transform:translate(-50%,-50%) scale(.66) rotate(-8deg)}1%{visibility:visible}30%{left:53%;top:53%;transform:translate(-50%,-50%) scale(.79) rotate(5deg)}100%{visibility:visible;left:var(--x);top:var(--y);transform:translate(-50%,-50%) scale(1) rotate(var(--angle))}}
 .ritual-scene{background-image:url('/ritual/reader.webp'),url('/tarot-spread.png')}
 .ritual-stage .deck-card:focus-visible{outline-offset:1px}
+/* Table continuity and physical foreshortening: face-down cards lie on velvet, not upright in midair. */
+.ritual-scene{background-image:url('/ritual/reader.webp'),url('/ritual/felt.webp'),url('/tarot-spread.png');background-position:center 0,center bottom,center;background-size:100% auto,100% 45%,cover;background-repeat:no-repeat}
+.ritual-stage .deck-card{--tilt:32deg;transform:translate(-50%,-50%) perspective(720px) rotateX(var(--tilt)) rotateZ(var(--angle));--y:72%}
+.ritual-stage .deck-card .card-inner{box-shadow:0 6px 10px #000a,0 2px 2px #000a}
+.ritual-stage .deck-v2.opened .deck-card{--tilt:8deg}
+.ritual-stage .deck-card.selected:not(.is-open){--tilt:18deg}
+@keyframes deal-single{0%{visibility:hidden;left:50%;top:48%;transform:translate(-50%,-50%) perspective(720px) rotateX(0deg) scale(.66) rotateZ(-8deg)}1%{visibility:visible}30%{left:53%;top:53%;transform:translate(-50%,-50%) perspective(720px) rotateX(7deg) scale(.79) rotateZ(5deg)}100%{visibility:visible;left:var(--x);top:var(--y);transform:translate(-50%,-50%) perspective(720px) rotateX(var(--tilt)) scale(1) rotateZ(var(--angle))}}
+@media(max-width:780px){
+ .ritual-scene{background-size:auto 58%,100% 65%,cover;background-position:center top,center bottom,center}
+ .ritual-stage .deck-card{--y:58%;--tilt:30deg}
+ .ritual-stage .deck-card:nth-child(n+4){--y:81%}
+ .ritual-stage .deck-v2.three:not(.opened) .deck-card{--y:59%}
+ .ritual-stage .deck-v2.three:not(.opened) .deck-card:nth-child(n+5){--y:81%}
+ .ritual-stage .deck-v2.opened .deck-card{--y:68%;--tilt:8deg}
+}

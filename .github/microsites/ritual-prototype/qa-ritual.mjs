@@ -19,9 +19,13 @@ try{
  const stage=p.locator('.ritual-stage'),load=async(q)=>{await p.goto(base+q);await p.waitForSelector('.ritual-stage',{state:'attached'});await p.evaluate(()=>document.fonts.ready)};
  const waitReady=async()=>{await p.waitForFunction(()=>document.querySelector('.ritual-stage')?.dataset.phase==='ready',{},{timeout:6000});assert(await p.locator('.deck-card:not(:disabled)').count()>0)};
  const scrollStage=()=>stage.scrollIntoViewIfNeeded();
- await load('?lang=ko&mode=three&theme=career&date=2026-12-30&seed=ritualqa');await scrollStage();
+ await load('?lang=ko&mode=three&theme=career&date=2026-12-30&seed=ritualqa');
+ const cdp=await ctx.newCDPSession(p);const captured=[];await fs.mkdir(path.join(out,'screencast'),{recursive:true});let frameWrites=[];
+ cdp.on('Page.screencastFrame',e=>{let seq=captured.length;captured.push({seq,t:e.metadata.timestamp});frameWrites.push(fs.writeFile(path.join(out,'screencast',String(seq).padStart(4,'0')+'.jpg'),Buffer.from(e.data,'base64')));cdp.send('Page.screencastFrameAck',{sessionId:e.sessionId}).catch(()=>{})});
+ await cdp.send('Page.startScreencast',{format:'jpeg',quality:90,maxWidth:1280,maxHeight:960,everyNthFrame:1});
+ await scrollStage();
  await p.waitForFunction(()=>document.querySelector('.ritual-stage')?.dataset.phase==='shuffle');
- const assets=await p.evaluate(async()=>Promise.all(['/ritual/reader.webp','/ritual/hand-left.webp','/ritual/hand-right.webp','/deck-v2/back.webp'].map(src=>new Promise(r=>{let i=new Image();i.onload=()=>r(i.naturalWidth);i.onerror=()=>r(0);i.src=src}))));
+ const assets=await p.evaluate(async()=>Promise.all(['/ritual/reader.webp','/ritual/felt.webp','/ritual/hand-left.webp','/ritual/hand-right.webp','/deck-v2/back.webp'].map(src=>new Promise(r=>{let i=new Image();i.onload=()=>r(i.naturalWidth);i.onerror=()=>r(0);i.src=src}))));
  assert(assets.every(n=>n>0),JSON.stringify(assets));results.assets=assets;
  const box=await stage.boundingBox();assert(box);
  await fs.mkdir(path.join(out,'frames'),{recursive:true});
@@ -33,7 +37,9 @@ try{
   await p.screenshot({path:path.join(out,'frames',String(seq++).padStart(3,'0')+'.png'),clip:box});
   await p.waitForTimeout(50);
  }
- await waitReady();await stage.screenshot({path:path.join(out,'ready-1280.png')});
+ await waitReady();
+ await cdp.send('Page.stopScreencast');await Promise.all(frameWrites);await fs.writeFile(path.join(out,'screencast.json'),JSON.stringify({box,frames:captured},null,2));results.compositorFrameCount=captured.length;
+ await stage.screenshot({path:path.join(out,'ready-1280.png')});
  assert(new Set(results.motion.filter(x=>x.opacity>0).map(x=>x.hand)).size>=5,'hand lacks motion');
  assert(new Set(results.motion.map(x=>x.visible)).size>=3,'cards not sequentially visible');
  assert.equal(await p.locator('.deck-card:not(:disabled)').count(),7);
