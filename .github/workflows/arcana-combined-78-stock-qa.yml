@@ -1,0 +1,61 @@
+name: Arcana combined full78 and actual licensed film isolated QA
+on:
+  push:
+    branches: ['work/arcana-combined-78-stock-qa-20261230']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.ref == 'refs/heads/work/arcana-combined-78-stock-qa-20261230'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [full78, film]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Extract exact live baseline and approved full78 plus stock film
+        run: |
+          mkdir -p "$RUNNER_TEMP/arcana" "$RUNNER_TEMP/screenshots"
+          unzip -q .github/assets/adsense-microsites-text.zip 'arcana-day.pages.dev/*' -d "$RUNNER_TEMP/arcana"
+          src=.github/microsites/full78-qa
+          overlay=.github/microsites/combined-78-stock
+          dest="$RUNNER_TEMP/arcana/arcana-day.pages.dev"
+          for part in "$src"/full78-part*.zip; do unzip -o -q "$part" -d "$dest"; done
+          cp "$overlay/index.html" "$dest/"
+          cp "$overlay/app.mjs" "$dest/deck-v2/"
+          mkdir -p "$dest/ritual"
+          cp "$overlay/ritual.css" "$overlay/ritual.mp4" "$overlay/poster.webp" "$overlay/velvet.webp" "$overlay/SOURCE.txt" "$dest/ritual/"
+          echo '7a6bddb3118052b0a609c4dc6e625800612fc2fde42c0a8f7a799c2f53604dcc  '"$dest/ritual/ritual.mp4" | sha256sum -c -
+          cp "$overlay"/qa-*-combined.mjs "$RUNNER_TEMP/"
+      - name: Pinned isolated browser package
+        run: |
+          test -x /usr/bin/google-chrome
+          npm install --prefix "$RUNNER_TEMP/arcana-browser" --ignore-scripts --no-audit --no-fund --no-package-lock playwright-core@1.56.1
+      - name: Actual full78 or real motion regression
+        run: |
+          if [[ "${{ matrix.suite }}" == "full78" ]]; then suite=full78; else suite=stock; fi
+          QA_PLAYWRIGHT="$RUNNER_TEMP/arcana-browser/node_modules/playwright-core" node "$RUNNER_TEMP/qa-$suite-combined.mjs" "$RUNNER_TEMP/arcana/arcana-day.pages.dev" "$RUNNER_TEMP/screenshots"
+      - name: Pack exact combined candidate (no deploy)
+        if: matrix.suite == 'full78'
+        run: |
+          mkdir -p "$RUNNER_TEMP/candidate"
+          python .github/microsites/combined-78-stock/package-combined.py .github/assets/adsense-microsites-text.zip "$RUNNER_TEMP/arcana/arcana-day.pages.dev" "$RUNNER_TEMP/candidate/arcana78-stock-candidate.zip" | tee "$RUNNER_TEMP/candidate/manifest.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arcana-combined-${{ matrix.suite }}-evidence
+          path: ${{ runner.temp }}/screenshots
+          if-no-files-found: warn
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: matrix.suite == 'full78'
+        with:
+          name: arcana-combined-candidate
+          path: ${{ runner.temp }}/candidate
+          if-no-files-found: error
+          retention-days: 3

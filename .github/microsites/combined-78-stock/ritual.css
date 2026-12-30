@@ -1,0 +1,45 @@
+/* Actual licensed camera footage, then a separate digital deck on matching real black cloth. */
+.ritual-stage{position:relative;width:100%;max-width:1000px;aspect-ratio:16/10;margin:auto;border:1px solid #725b42;border-radius:5px;overflow:hidden;isolation:isolate;background:#141518 url('/ritual/velvet.webp') center/440px 320px repeat;box-shadow:0 20px 55px #0006}
+.ritual-stage[hidden]{display:none!important}
+.ritual-stage::before{position:absolute;inset:0;content:"";pointer-events:none;background:radial-gradient(ellipse at 50% 35%,#6b3e2512 0%,#0c090b22 65%,#030304b0 100%);z-index:-1}
+.ritual-film-wrap,.ritual-poster{position:absolute;inset:0 0 59px;display:grid;place-items:center;background:#111316}
+.ritual-poster{background:#111316 url('/ritual/poster.webp') center/contain no-repeat}
+.ritual-film-wrap video{width:100%;height:100%;object-fit:contain;display:block}
+.film-credit{position:absolute;bottom:7px;right:10px;color:#e9d7bd;background:#000b;font:10px/1.5 system-ui,sans-serif;padding:3px 6px;pointer-events:none}
+.ritual-info{position:absolute;inset:auto 12px 10px;display:flex;align-items:center;justify-content:center;gap:15px;min-height:40px;text-align:center;z-index:5}
+.ritual-info p{color:#f2ddbd;font-weight:650;font-size:.92rem;line-height:1.4;text-shadow:0 2px 6px #000}
+#ritual-skip{font-size:.78rem;min-height:38px;padding:6px 12px;background:#1a181a;border-color:#ad8e62;white-space:normal;max-width:43%}
+#ritual-skip[hidden]{display:none}
+.ritual-stage[data-phase=film] .deck-v2,.ritual-stage[data-phase=pending] .deck-v2{visibility:hidden;pointer-events:none}
+.ritual-stage .deck-v2{position:absolute;inset:13% 4% 13%;width:auto;max-width:none!important;display:grid;align-content:center;align-items:center;justify-content:center;gap:clamp(8px,1.3vw,18px);margin:0 auto;z-index:2}
+.ritual-stage .deck-v2:not(.three):not(.opened){grid-template-columns:repeat(5,minmax(0,134px))}
+.ritual-stage .deck-v2.three:not(.opened){grid-template-columns:repeat(7,minmax(0,120px))}
+.ritual-stage .deck-v2.opened{grid-template-columns:minmax(0,155px)}
+.ritual-stage .deck-v2.three.opened{grid-template-columns:repeat(3,minmax(0,155px))}
+.ritual-stage .deck-card{display:block;position:relative;opacity:1!important;transform:rotate(var(--angle,0deg));width:100%;min-width:0;background:none}
+.ritual-stage .deck-card:nth-child(1){--angle:-6deg}.ritual-stage .deck-card:nth-child(2){--angle:-3deg}.ritual-stage .deck-card:nth-child(4){--angle:3deg}.ritual-stage .deck-card:nth-child(5){--angle:5deg}.ritual-stage .deck-card:nth-child(6){--angle:3deg}.ritual-stage .deck-card:nth-child(7){--angle:6deg}
+.ritual-stage .deck-card .card-inner{border-radius:5px;box-shadow:0 7px 14px #000b,0 1px 2px #000c}
+.ritual-stage .deck-card .back-face,.ritual-stage .deck-card .front-face{border-radius:5px}
+.ritual-stage .deck-card:not(.is-open):hover .card-inner{filter:brightness(1.12)}
+.ritual-stage .deck-card.selected{z-index:3;transform:rotate(0);outline:0}
+.ritual-stage .deck-card.selected .card-inner{outline:2px solid #efcf90;outline-offset:3px;transform:translateY(-6px)}
+.ritual-stage .deck-v2.opened .deck-card{transform:none}
+.ritual-stage[data-phase=ready]::after{content:"";position:absolute;inset:13% 4% 14%;border:1px solid #b9956133;pointer-events:none;z-index:-1}
+@media(max-width:780px){
+ .ritual-stage{aspect-ratio:1/1;max-width:500px}
+ .ritual-film-wrap,.ritual-poster{inset:0 0 67px;background-color:transparent}
+ .ritual-info{inset:auto 8px 8px;gap:8px;min-height:48px}
+ .ritual-info p{font-size:.78rem}.ritual-info button{font-size:.72rem;padding:6px 8px;min-height:40px}
+ .film-credit{right:5px;font-size:9px}
+ .ritual-stage .deck-v2{inset:7% 5% 16%;gap:11px;align-content:center}
+ .ritual-stage .deck-v2.three:not(.opened){grid-template-columns:repeat(4,minmax(0,1fr))}
+ .ritual-stage .deck-v2:not(.three):not(.opened){grid-template-columns:repeat(3,minmax(0,1fr))}
+ .ritual-stage .deck-v2:not(.three):not(.opened) .deck-card:nth-child(4){grid-column:1/2}
+ .ritual-stage .deck-v2.three:not(.opened) .deck-card:nth-child(5){grid-column:1/2}
+ .ritual-stage .deck-v2.opened{grid-template-columns:minmax(0,105px)}
+ .ritual-stage .deck-v2.three.opened{grid-template-columns:repeat(3,minmax(0,95px))}
+ .ritual-stage .deck-card:nth-child(n){--angle:0deg}
+ .ritual-stage .deck-card .position{font-size:.72rem}
+}
+@media(max-width:360px){.ritual-stage{aspect-ratio:3/3.3}.ritual-stage .deck-v2{gap:8px;inset:7% 6% 17%}.ritual-info p{font-size:.74rem}}
+@media(prefers-reduced-motion:reduce){.ritual-stage *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
