@@ -1,0 +1,44 @@
+name: Arcana 78 and actual film read-only production verification
+on:
+  push:
+    branches: ['work/arcana-combined-live-qa-20261230']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.ref == 'refs/heads/work/arcana-combined-live-qa-20261230'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [full78, film]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Reconstruct expected exact source only
+        run: |
+          mkdir -p "$RUNNER_TEMP/arcana" "$RUNNER_TEMP/screenshots"
+          archive="$(bash .github/microsites/assemble-arcana-archive.sh .github/assets/adsense-microsites-text.zip "$RUNNER_TEMP/expected.zip" .github/assets/arcana78-stock-20261230)"
+          unzip -q "$archive" 'arcana-day.pages.dev/*' -d "$RUNNER_TEMP/arcana"
+          cp .github/microsites/full78-stock-live-qa/*.mjs "$RUNNER_TEMP/"
+      - name: Check exact public art and real footage bytes (no writes)
+        if: matrix.suite == 'film'
+        run: node "$RUNNER_TEMP/verify-assets.mjs" "$RUNNER_TEMP/arcana/arcana-day.pages.dev" "$RUNNER_TEMP/screenshots"
+      - name: Pinned browser package
+        run: |
+          test -x /usr/bin/google-chrome
+          npm install --prefix "$RUNNER_TEMP/arcana-browser" --ignore-scripts --no-audit --no-fund --no-package-lock playwright-core@1.56.1
+      - name: Actual production Chrome interactions, blocking external ads
+        run: |
+          if [[ "${{ matrix.suite }}" == "full78" ]]; then suite=full78; else suite=stock; fi
+          QA_PLAYWRIGHT="$RUNNER_TEMP/arcana-browser/node_modules/playwright-core" node "$RUNNER_TEMP/qa-$suite-combined.mjs" "$RUNNER_TEMP/arcana/arcana-day.pages.dev" "$RUNNER_TEMP/screenshots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arcana-live-${{ matrix.suite }}-evidence
+          path: ${{ runner.temp }}/screenshots
+          if-no-files-found: warn
+          retention-days: 3
