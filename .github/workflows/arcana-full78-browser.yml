@@ -1,0 +1,38 @@
+name: Arcana full78 isolated browser QA
+on:
+  push:
+    branches: ['work/arcana-full78-browser-20261230']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.ref == 'refs/heads/work/arcana-full78-browser-20261230'
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Extract exact deployed baseline and full78 staged overlay
+        run: |
+          mkdir -p "$RUNNER_TEMP/arcana" "$RUNNER_TEMP/screenshots"
+          unzip -q .github/assets/adsense-microsites-text.zip 'arcana-day.pages.dev/*' -d "$RUNNER_TEMP/arcana"
+          src=.github/microsites/full78-qa
+          dest="$RUNNER_TEMP/arcana/arcana-day.pages.dev"
+          for part in "$src"/full78-part*.zip; do unzip -o -q "$part" -d "$dest"; done
+          cp "$src/qa-full78-browser.mjs" "$RUNNER_TEMP/qa-full78-browser.mjs"
+      - name: Pinned isolated browser package
+        run: |
+          test -x /usr/bin/google-chrome
+          npm install --prefix "$RUNNER_TEMP/arcana-browser" --ignore-scripts --no-audit --no-fund --no-package-lock playwright-core@1.56.1
+      - name: Verify all78 actual directions, widths, gallery, fallback and interaction
+        run: |
+          QA_PLAYWRIGHT="$RUNNER_TEMP/arcana-browser/node_modules/playwright-core" node "$RUNNER_TEMP/qa-full78-browser.mjs" "$RUNNER_TEMP/arcana/arcana-day.pages.dev" "$RUNNER_TEMP/screenshots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arcana-full78-browser-evidence
+          path: ${{ runner.temp }}/screenshots
+          if-no-files-found: warn
+          retention-days: 3
