@@ -75,6 +75,9 @@ jobs:
           download "https://arcana-day.pages.dev/tarot-hero.png" "$arcana/tarot-hero.png"
           download "https://arcana-day.pages.dev/tarot-spread.png" "$arcana/tarot-spread.png"
           download "https://arcana-day.pages.dev/og.png" "$arcana/og.png"
+          if [ "$ARCANA_ONLY" = "true" ]; then
+            printf '%s  %s\n' 4473cc658b326dce0118050f9374c6b32ed2b988927dea25fe311e39de9210ed "$arcana/tarot-hero.png" 4473cc658b326dce0118050f9374c6b32ed2b988927dea25fe311e39de9210ed "$arcana/og.png" b9bb63615a4497bf7d46106c849ec3506ae538d60c404dfe69a5cc483d97058b "$arcana/tarot-spread.png" | sha256sum --check
+          fi
           if [ "$ARCANA_ONLY" != "true" ]; then
             download "https://daily-fortune-now.pages.dev/hero-v2.png" "$fortune/hero-v2.png"
             download "https://daily-fortune-now.pages.dev/og.png" "$fortune/og.png"
@@ -272,8 +275,31 @@ jobs:
               && grep -Fq "name=\"google-adsense-account\" content=\"${ADSENSE_CLIENT_ID}\"" <<< "$home" \
               && grep -Fq "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT_ID}" <<< "$home"; then
               if [ "$ARCANA_ONLY" = "true" ]; then
-                grep -Fq "arcana-polish.css" <<< "$home" || { sleep 5; continue; }
-                curl --fail --silent --show-error --location "https://arcana-day.pages.dev/arcana-polish.js?deploy=${GITHUB_RUN_ID}-${attempt}" >/dev/null || { sleep 5; continue; }
+                grep -Fq "/deck-v2/app.mjs" <<< "$home" || { sleep 5; continue; }
+                expected_app="$(sha256sum "$RUNNER_TEMP/adsense-sites/arcana-day.pages.dev/deck-v2/app.mjs" | cut -d' ' -f1)"
+                actual_app="$(curl --fail --silent --show-error --location "https://arcana-day.pages.dev/deck-v2/app.mjs?deploy=${GITHUB_RUN_ID}-${attempt}" | sha256sum | cut -d' ' -f1 || true)"
+                [ "$expected_app" = "$actual_app" ] || { sleep 5; continue; }
+                node <<'QA'
+          const fs = require('node:fs');
+          const crypto = require('node:crypto');
+          const root = process.env.RUNNER_TEMP + '/adsense-sites/arcana-day.pages.dev/';
+          const manifest = JSON.parse(fs.readFileSync(root+'deck-v2/art-manifest.json','utf8'));
+          if (manifest.filter(x=>Number.isInteger(x.id)).length !== 22) throw new Error('Major Arcana count mismatch');
+          (async () => {
+            const files = [
+              ...manifest.map(x=>['deck-v2/'+x.asset,x.asset_sha256]),
+              ...['tarot-hero.png','tarot-spread.png','og.png','deck-v2/engine.mjs','deck-v2/meanings.mjs','deck-v2/ui-text.mjs','deck-v2/topic-actions.mjs','deck-v2/premium.css','deck-v2/fonts.css','arcana-locales-v2.json',...fs.readdirSync(root+'deck-v2/fonts').filter(x=>x.endsWith('.woff')).map(x=>'deck-v2/fonts/'+x)].map(f=>[f,crypto.createHash('sha256').update(fs.readFileSync(root+f)).digest('hex')])
+            ];
+            for (const [f,sha] of files) {
+              const response = await fetch('https://arcana-day.pages.dev/'+f+'?deploy='+process.env.GITHUB_RUN_ID,{cache:'no-store'});
+              if (!response.ok) throw new Error(f+' HTTP '+response.status);
+              if (f.endsWith('.mjs') && !/javascript|ecmascript/i.test(response.headers.get('content-type') || '')) throw new Error(f+' invalid module MIME');
+              const hash = crypto.createHash('sha256').update(Buffer.from(await response.arrayBuffer())).digest('hex');
+              if (hash !== sha) throw new Error(f+' live hash mismatch');
+            }
+            console.log('Arcana exact live artwork, legacy media, and reading modules verified:',files.length);
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          QA
               fi
               echo "Arcana Day production verification passed."
               exit 0
