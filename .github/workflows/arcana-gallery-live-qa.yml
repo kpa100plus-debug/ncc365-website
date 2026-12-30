@@ -1,0 +1,36 @@
+name: Arcana hotfix production read-only browser verification
+on:
+  push:
+    branches: ['work/arcana-gallery-live-qa-20261230']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.ref == 'refs/heads/work/arcana-gallery-live-qa-20261230'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Extract expected exact archive
+        run: |
+          mkdir -p "$RUNNER_TEMP/arcana" "$RUNNER_TEMP/qa"
+          unzip -q .github/assets/adsense-microsites-text.zip 'arcana-day.pages.dev/*' -d "$RUNNER_TEMP/arcana"
+          cp .github/microsites/qa-arcana-live-hotfix.mjs "$RUNNER_TEMP/qa/"
+      - name: Pinned isolated browser package
+        run: |
+          test -x /usr/bin/google-chrome
+          npm install --prefix "$RUNNER_TEMP/arcana-browser" --ignore-scripts --no-audit --no-fund --no-package-lock playwright-core@1.56.1
+      - name: Live asset byte and actual Chrome verification (without off-site actions)
+        run: |
+          cd "$RUNNER_TEMP/qa"
+          QA_PLAYWRIGHT="$RUNNER_TEMP/arcana-browser/node_modules/playwright-core" node qa-arcana-live-hotfix.mjs "$RUNNER_TEMP/arcana/arcana-day.pages.dev" "$RUNNER_TEMP/screenshots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arcana-live-hotfix-evidence
+          path: ${{ runner.temp }}/screenshots
+          if-no-files-found: warn
+          retention-days: 3
