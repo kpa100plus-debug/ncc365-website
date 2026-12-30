@@ -17,7 +17,7 @@ const meanings=new Set();let roundtrips=0,contexts=0;
 for(const l of D.w)for(let i=0;i<78;i++)for(const reversed of [false,true]){
  const state={mode:'topic',theme:'love',date:'2026-11-30',seed:'abc',locale:l.code,deck:i<22?'major':'full',chosen:[{id:i,reversed}]};
  assert.deepEqual(src.parse(src.urlFor(state,'https://arcana-day.pages.dev/'),l.code),state);roundtrips++;
- const m=i>=22?minorMeaning(i,reversed,l,0).text:l.code==='ko'?cards[i][reversed?2:1]:l.code==='en'?cards[i][reversed?7:6]:localMeaning[l.code][i][Number(reversed)];
+ const m=i>=22?minorMeaning(i,reversed,l.code,0).text:l.code==='ko'?cards[i][reversed?2:1]:l.code==='en'?cards[i][reversed?7:6]:localMeaning[l.code][i][Number(reversed)];
  assert(!meanings.has(l.code+':'+m));meanings.add(l.code+':'+m);
  for(const theme of src.THEMES){assert(reflectionQuestion[l.code](m,D.re[l.code][src.THEMES.indexOf(theme)]).includes(m));contexts++}
 }
