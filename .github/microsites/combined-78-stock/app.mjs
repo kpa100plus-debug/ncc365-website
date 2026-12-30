@@ -18,7 +18,7 @@ const labels=()=>deckLabels[state.locale];
 const image=c=>'/deck-v2/'+String(c.id).padStart(2,'0')+'.webp';
 const cardArtAttrs=c=>' data-card-art="'+String(c.id).padStart(2,'0')+'" loading="eager" decoding="async" width="600" height="900"';
 const ritualLabels={
-ko:["타로 카드 준비 영상","실제 촬영 영상 · 다음 화면에서 카드 선택","마음이 가는 카드를 선택하세요","영상 건너뛰기","카드 준비 영상"],
+ko:["타로 카드 준비 영상","실제 영상 · 다음 화면에서 카드 선택","마음이 가는 카드를 선택하세요","영상 건너뛰기","카드 준비 영상"],
 en:["Tarot preparation film","Filmed scene · select digital cards next","Choose the card that draws you","Skip film","Tarot preparation film"],
 ja:["カードを混ぜています","実写映像 · 次の画面でデジタルカードを選択","心が惹かれるカードを選んでください","演出をスキップ","シャッフルを始める"],
 zh:["正在洗牌","实拍视频 · 下一步选择数字卡牌","选择吸引你的牌","跳过动画","开始洗牌"],

@@ -43,3 +43,12 @@
 }
 @media(max-width:360px){.ritual-stage{aspect-ratio:3/3.3}.ritual-stage .deck-v2{gap:8px;inset:7% 6% 17%}.ritual-info p{font-size:.74rem}}
 @media(prefers-reduced-motion:reduce){.ritual-stage *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+/* Keep the last row centered rather than leaving a conspicuous empty slot on mobile. */
+@media(max-width:780px){
+ .ritual-stage .deck-v2.three:not(.opened){grid-template-columns:repeat(8,minmax(0,1fr));column-gap:7px}
+ .ritual-stage .deck-v2.three:not(.opened) .deck-card{grid-column:span 2}
+ .ritual-stage .deck-v2.three:not(.opened) .deck-card:nth-child(5){grid-column:2/span 2}
+ .ritual-stage .deck-v2:not(.three):not(.opened){grid-template-columns:repeat(6,minmax(0,1fr));column-gap:7px}
+ .ritual-stage .deck-v2:not(.three):not(.opened) .deck-card{grid-column:span 2}
+ .ritual-stage .deck-v2:not(.three):not(.opened) .deck-card:nth-child(4){grid-column:2/span 2}
+}
