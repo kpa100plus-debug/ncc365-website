@@ -35,7 +35,7 @@ try{
  const ctx=await browser.newContext({viewport:{width:390,height:844},locale:'ko-KR',permissions:['clipboard-read','clipboard-write'],reducedMotion:'reduce'});
  await ctx.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());const p=await ctx.newPage(),errs=[];p.on('pageerror',e=>errs.push(String(e)));p.on('dialog',d=>d.accept());
  const load=async(q)=>{await p.goto(base+q);await p.waitForSelector('.deck-card');await p.evaluate(()=>document.fonts.ready);};
- await load('?lang=ko');assert(await p.evaluate(()=>document.fonts.check('16px ArcanaKR','오늘의 리딩')));
+ await load('?lang=ko');assert(await p.evaluate(()=>document.fonts.check('16px ArcanaKR','오늘의 리딩')));assert(await p.locator('.hub-card strong').first().evaluate(el=>getComputedStyle(el).fontFamily.includes('ArcanaKR')));
  const widths=[320,390,430,768,1280];
  for(const w of widths){await p.setViewportSize({width:w,height:900});await p.waitForTimeout(70);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`home overflow ${w}`);await p.screenshot({path:path.join(out,`home-${w}.png`),fullPage:true})}
  let actualCards=0;
@@ -58,13 +58,13 @@ try{
  await p.reload();await p.waitForSelector('.result-card');assert.deepEqual(await p.locator('.result-card img').evaluateAll(a=>a.map(x=>x.getAttribute('src'))),imgs);
  await p.screenshot({path:path.join(out,'result-three-390.png'),fullPage:true});
  await p.locator('#locale').selectOption('ja');assert.equal(await p.locator('html').getAttribute('lang'),'ja-JP');await p.reload();await p.waitForSelector('.result-card');assert.equal(await p.locator('#locale').inputValue(),'ja');
- await p.locator('#toggle-library').click();assert.equal(await p.locator('.library-card').count(),22);
+ await p.locator('#toggle-library').click();assert.equal(await p.locator('.library-card').count(),22);assert.equal(await p.locator('.library-card').nth(19).getAttribute('href'),'/guide/major-arcana-meanings/#card-19');
  await p.locator('#clear-records').click();assert.equal(await p.locator('.saved-row').count(),0);
  await p.locator('[data-mode=daily]').click();await p.locator('[data-index="0"]').focus();await p.keyboard.press('Enter');await p.locator('#reveal').click();await p.waitForTimeout(800);assert.equal(await p.locator('.result-card').count(),1);
  await p.locator('[data-mode=topic]').click();await p.locator('#topic').selectOption('study');await p.locator('[data-index="2"]').click();await p.locator('#reveal').click();await p.waitForTimeout(800);assert.equal(await p.locator('.result-card').count(),1);assert((await p.locator('.topic-note').innerText()).includes(topicActions.ja[10]));
  // Native share explicit cancellation and failure: actual dialog UX with injected API outcomes, never real external share.
  await p.evaluate(()=>{Object.defineProperty(navigator,'share',{configurable:true,value:()=>Promise.reject(new DOMException('abort','AbortError'))})});
  await p.locator('#share-reading').click();await p.locator('.share-native').click();assert.equal(await p.locator('#arcana-share-dialog[open]').count(),1);assert((await p.locator('.share-status').innerText()).length>0);await p.locator('.share-close').click();
- assert.deepEqual(errs,[]);assert.deepEqual(overflowFailures,[]);
+ await p.goto(base+'guide/major-arcana-meanings/#card-19');await p.evaluate(()=>document.fonts.ready);assert.equal(await p.locator('.guide-card-art').count(),22);assert.equal(await p.locator('#card-19 img').getAttribute('src'),'/deck-v2/19.webp');for(const w of [320,390,1280]){await p.setViewportSize({width:w,height:844});await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.screenshot({path:path.join(out,'guide-'+w+'.png')})}assert.deepEqual(errs,[]);assert.deepEqual(overflowFailures,[]);
  console.log(JSON.stringify({widths,actualCards,localeChecks,roundtrips,contexts,deckTests:500,actualModes:3,save:true,copy:true,shareCancel:true,keyboard:true,pageErrors:errs},null,2));
 }finally{await browser.close();server.close()}
