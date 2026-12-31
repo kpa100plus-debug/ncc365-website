@@ -124,3 +124,21 @@ img[data-orientation="reversed"],img[data-orientation="upright"]{transform:none}
 .result-top{flex-wrap:wrap;gap:10px}
 .arcana #reading,.arcana #saved,.arcana #story,.arcana #results{scroll-margin-top:8px}
 
+
+/* Profile identifiers are session-only, never submitted as form data. */
+.personal-profile{margin:22px 0;padding:22px 24px;border:1px solid #77583f;background:#251921;min-width:0}
+.personal-profile-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.personal-profile h3,.symbolic-reflection h3{margin:0;color:#e9c78f;font-size:1.15rem;font-weight:700}
+.personal-profile p{margin:10px 0;color:#d7c9bb;line-height:1.55;font-size:.94rem}
+.personal-profile-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}
+.personal-profile-fields label{display:block;min-width:0;color:#f4e3c5;font-weight:700;font-size:.94rem}
+.personal-profile-fields label span{color:#e4b976}
+.personal-profile input{display:block;width:100%;min-width:0;min-height:48px;margin-top:8px;border:1px solid #7b624e;background:#160f15;color:#f7ebdf;border-radius:4px;padding:10px 12px;font:inherit}
+.personal-profile input:focus-visible{outline:2px solid #dfbd7b;outline-offset:2px}
+#profile-privacy{font-size:.84rem;color:#c8b6a7;line-height:1.65}
+#profile-error{color:#ffc4b2;font-weight:650}
+#clear-profile{min-height:44px;white-space:normal;font-size:.84rem;padding:8px 12px}
+.symbolic-reflection{padding:20px 22px;border:1px solid #97754d;background:#2b1c28;margin:22px 0 0}
+.symbolic-reflection h3{margin:8px 0 14px}.symbolic-reflection p{line-height:1.75;margin:8px 0;color:#f1e4d2}
+.symbolic-reflection p.notice{color:#bdb0a5}
+@media(max-width:480px){.personal-profile{padding:14px}.personal-profile-fields{grid-template-columns:minmax(0,1fr);gap:12px}.symbolic-reflection{padding:16px}.personal-profile-top h3{font-size:1.04rem}}

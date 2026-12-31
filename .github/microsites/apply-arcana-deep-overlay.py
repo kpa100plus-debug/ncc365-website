@@ -27,7 +27,7 @@ def main(base: Path, overlay: Path, output: Path) -> None:
         assert f.is_file() and not f.is_symlink() and (overlay/'files').resolve() in f.resolve().parents, rel
         b = f.read_bytes(); assert b and len(b)==entry['bytes'] and sha(b)==entry['sha256'], rel
         if rel == 'deck-v2/fonts/kr-context.woff':
-            assert sha(b) == 'a41bba975994571012daa407c55bceca62aa327cb45825953429a433fb5e5ca1' and b[:4] == b'wOFF', rel
+            assert sha(b) == '39e45cc5995d27db6f633496fb223a547fbe1ea59dab6868d7699cf583b3b056' and b[:4] == b'wOFF', rel
         else:
             b.decode('utf-8')
         changes[PREFIX+rel] = b

@@ -42,7 +42,12 @@ jobs:
           site="$RUNNER_TEMP/arcana/arcana-day.pages.dev"
           evidence="$RUNNER_TEMP/arcana-evidence"
           node .github/microsites/arcana-deep-qa/semantic-qa.mjs "$site" "$evidence"
+          node .github/microsites/arcana-deep-qa/privacy-pure.mjs "$site" > "$evidence/privacy-pure-report.txt"
           node .github/microsites/arcana-deep-qa/browser-qa.mjs "$site" "$evidence"
+          python3 -m http.server 18762 --bind 127.0.0.1 --directory "$site" > "$RUNNER_TEMP/arcana-privacy-server.log" 2>&1 &
+          serverpid=$!; trap 'kill "$serverpid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do if curl -fsS http://127.0.0.1:18762/ > /dev/null; then break; fi; sleep 1; done
+          ARCANA_BASE=http://127.0.0.1:18762 QA_OUT="$evidence/privacy" node .github/microsites/arcana-deep-qa/qa-privacy.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

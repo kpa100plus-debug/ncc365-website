@@ -54,18 +54,23 @@ export function parse(url,locale){
  if(deck==='full')u.searchParams.set('deck','full');
  const x=legacyParse(u.toString(),locale);
  const decodedMode=q.has('card')&&!q.has('mode')?x.mode:mode;
- return {...x,mode:decodedMode,theme:decodedMode==='daily'&&oldLink&&deck==='major'?x.theme:theme,deck,chosen:validChosen(x.chosen,decodedMode,deck)?x.chosen:[],question:'',intent:INTENTS.includes(q.get('focus'))?q.get('focus'):'general',aspect:ASPECTS.includes(q.get('aspect'))?q.get('aspect'):'general',detail:DETAILS.includes(q.get('detail'))?q.get('detail'):'general'};
+ return {...x,mode:decodedMode,theme:decodedMode==='daily'&&oldLink&&deck==='major'?x.theme:theme,deck,chosen:validChosen(x.chosen,decodedMode,deck)?x.chosen:[],question:'',intent:'general',aspect:'general',detail:'general'};
+}
+// Share and address state has an explicit public allowlist. Inferred focus, aspect,
+// detail, personal question, journal and favorites never enter a new URL/export.
+export function publicReadingState(state){
+ return {date:state.date,mode:state.mode,theme:state.theme,locale:state.locale,
+ seed:state.seed,deck:state.deck,chosen:(state.chosen||[]).map(c=>({id:c.id,reversed:c.reversed}))};
 }
 export function urlFor(state,base){
- const x=new URL(legacyUrl(state,base));if(state.mode==='deep')x.searchParams.set('mode','deep');
- if(state.deck==='full')x.searchParams.set('deck','full');
- const profile=questionProfile(state);if(profile.intent!=='general')x.searchParams.set('focus',profile.intent);if(profile.aspect!=='general')x.searchParams.set('aspect',profile.aspect);if(profile.detail!=='general')x.searchParams.set('detail',profile.detail);
- // Explicitly never serialize personal free text.
+ const safe=publicReadingState(state),x=new URL(legacyUrl(safe,base));
+ if(safe.mode==='deep')x.searchParams.set('mode','deep');
+ if(safe.deck==='full')x.searchParams.set('deck','full');
  return x.toString();
 }
 export function normalizeSaved(x){
  if(!x||!MODES.includes(x.mode)||!THEMES.includes(x.theme))return null;
  const deck=x.deck==='full'?'full':'major'; if(!validChosen(x.chosen,x.mode,deck))return null;
- const profile=questionProfile(x);const date=typeof x.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)?x.date:''; return {...x,deck,date,question:cleanQuestion(x.question),...profile,favorite:x.favorite===true};
+ const profile=questionProfile(x);const date=typeof x.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)?x.date:''; const {name,dob,birth,birthDate,privateProfile,profileName,profileBirth,...stored}=x; const privateSymbol=Number.isInteger(x.privateSymbol)&&x.privateSymbol>=1&&x.privateSymbol<=9?x.privateSymbol:null; return {...stored,deck,date,question:cleanQuestion(x.question),...profile,privateSymbol,favorite:x.favorite===true};
 }
-export function signature(x){return JSON.stringify([x.date,x.mode,x.theme,x.deck,x.chosen,x.intent||'general',x.aspect||'general',cleanQuestion(x.question)])}
+export function signature(x){return JSON.stringify([x.date,x.mode,x.theme,x.deck,x.chosen,x.intent||'general',x.aspect||'general',cleanQuestion(x.question),x.privateSymbol||null])}

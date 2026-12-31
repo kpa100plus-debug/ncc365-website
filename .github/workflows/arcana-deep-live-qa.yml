@@ -34,6 +34,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/arcana-live-evidence"
           export QA_PLAYWRIGHT="$RUNNER_TEMP/arcana-browser/node_modules/playwright-core"
           node .github/microsites/arcana-deep-qa/browser-qa.mjs "$PWD" "$RUNNER_TEMP/arcana-live-evidence"
+          ARCANA_BASE=https://arcana-day.pages.dev QA_OUT="$RUNNER_TEMP/arcana-live-evidence/privacy" node .github/microsites/arcana-deep-qa/qa-privacy.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

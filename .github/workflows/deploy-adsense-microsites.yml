@@ -124,7 +124,9 @@ jobs:
               if (relative !== '404.html') {
                 const metaCount = (source.match(/name=["']google-adsense-account["']/g) || []).length;
                 const scriptCount = (source.match(new RegExp(`pagead2\\.googlesyndication\\.com/pagead/js/adsbygoogle\\.js\\?client=${client}`, 'g')) || []).length;
-                if (metaCount !== 1 || scriptCount !== 1) {
+                const privateReading = name === 'arcana-day.pages.dev' && relative === 'index.html';
+                if (privateReading && (!source.includes("script-src 'self'") || !source.includes("connect-src 'self'") || !source.includes('name="referrer" content="no-referrer"'))) throw new Error('Arcana private input protection missing');
+                if (metaCount !== 1 || scriptCount !== (privateReading ? 0 : 1)) {
                   throw new Error(`${name}/${relative}: AdSense marker counts are meta=${metaCount}, script=${scriptCount}`);
                 }
               }
@@ -265,7 +267,7 @@ jobs:
 
           verify_site "https://daily-fortune-now.pages.dev" "Daily Fortune Now"
 
-      - name: Verify Arcana Day AdSense installation
+      - name: Verify Arcana Day private reading and existing publisher metadata
         if: ${{ steps.projects.outputs.arcana_present == 'true' }}
         shell: bash
         run: |
@@ -276,7 +278,10 @@ jobs:
             ads="$(curl --fail --silent --show-error --location --header 'Cache-Control: no-cache' "https://arcana-day.pages.dev/ads.txt?deploy=${GITHUB_RUN_ID}-${attempt}" | tr -d '\r' || true)"
             if [ "$ads" = "$expected_ads" ] \
               && grep -Fq "name=\"google-adsense-account\" content=\"${ADSENSE_CLIENT_ID}\"" <<< "$home" \
-              && grep -Fq "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT_ID}" <<< "$home"; then
+              && grep -Fq "script-src 'self'" <<< "$home" \
+              && grep -Fq "connect-src 'self'" <<< "$home" \
+              && grep -Fq 'name="referrer" content="no-referrer"' <<< "$home" \
+              && ! grep -Fq "pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT_ID}" <<< "$home"; then
               if [ "$ARCANA_ONLY" = "true" ]; then
                 grep -Fq "/deck-v2/app.mjs" <<< "$home" || { sleep 5; continue; }
                 expected_app="$(sha256sum "$RUNNER_TEMP/adsense-sites/arcana-day.pages.dev/deck-v2/app.mjs" | cut -d' ' -f1)"
@@ -291,7 +296,7 @@ jobs:
           (async () => {
             const files = [
               ...manifest.map(x=>['deck-v2/'+x.asset,x.asset_sha256]),
-              ...['tarot-hero.png','tarot-spread.png','og.png','deck-v2/engine.mjs','deck-v2/meanings.mjs','deck-v2/ui-text.mjs','deck-v2/topic-actions.mjs','deck-v2/premium.css','deck-v2/fonts.css','arcana-locales-v2.json',...fs.readdirSync(root+'deck-v2/fonts').filter(x=>x.endsWith('.woff')).map(x=>'deck-v2/fonts/'+x)].map(f=>[f,crypto.createHash('sha256').update(fs.readFileSync(root+f)).digest('hex')])
+              ...['tarot-hero.png','tarot-spread.png','og.png','deck-v2/engine.mjs','deck-v2/engine-deep.mjs','deck-v2/profile-private.mjs','deck-v2/meanings.mjs','deck-v2/ui-text.mjs','deck-v2/topic-actions.mjs','deck-v2/premium.css','deck-v2/fonts.css','arcana-locales-v2.json',...fs.readdirSync(root+'deck-v2/fonts').filter(x=>x.endsWith('.woff')).map(x=>'deck-v2/fonts/'+x)].map(f=>[f,crypto.createHash('sha256').update(fs.readFileSync(root+f)).digest('hex')])
             ];
             for (const [f,sha] of files) {
               const response = await fetch('https://arcana-day.pages.dev/'+f+'?deploy='+process.env.GITHUB_RUN_ID,{cache:'no-store'});
@@ -309,7 +314,7 @@ jobs:
             fi
             sleep 5
           done
-          echo "::error::Arcana Day did not expose the expected AdSense deployment within 90 seconds."
+          echo "::error::Arcana Day did not expose the expected private reading deployment within 90 seconds."
           exit 1
 
       - name: Record deployment result

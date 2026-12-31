@@ -16,4 +16,4 @@ html[lang^="th"] body{font-family:ArcanaThai,system-ui,sans-serif}
 .language select,.language option{font-family:ArcanaKR,ArcanaJP,ArcanaSC,ArcanaArabic,ArcanaDevanagari,ArcanaBengali,ArcanaThai,system-ui,sans-serif}
 
 /* OFL Noto Sans CJK KR supplement: glyphs absent from the immutable initial subset. */
-@font-face{font-family:ArcanaKR;src:url('/deck-v2/fonts/kr-context.woff') format('woff');font-weight:100 900;font-display:swap;unicode-range:U+ACBC,U+AF2D,U+B010,U+B04A,U+B0A1,U+B2D8,U+B784,U+B835,U+B9FA,U+BA39,U+BA58,U+BAAB,U+BB47,U+BD09,U+BE75,U+C0BC,U+C1A1,U+C2B7,U+C528,U+C561,U+C9DA,U+CF54,U+D131,U+D5E4,U+D758}
+@font-face{font-family:ArcanaKR;src:url('/deck-v2/fonts/kr-context.woff?v=20261231-private-profile') format('woff');font-weight:100 900;font-display:swap;unicode-range:U+ACBC,U+AF2D,U+B010,U+B04A,U+B0A1,U+B2C9,U+B2D8,U+B784,U+B835,U+B9FA,U+BA39,U+BA58,U+BAAB,U+BB47,U+BD09,U+BE75,U+C0BC,U+C158,U+C1A1,U+C2B7,U+C528,U+C561,U+C9DA,U+CF54,U+D131,U+D5E4,U+D758}
