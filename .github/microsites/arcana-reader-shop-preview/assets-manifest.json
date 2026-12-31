@@ -1,0 +1,278 @@
+[
+  {
+    "id": "seorin-hanok",
+    "file": "seorin-hanok.webp",
+    "original_file": "01-한옥의-타로리더.png",
+    "original_size": [
+      1672,
+      941
+    ],
+    "optimized_size": [
+      900,
+      507
+    ],
+    "source_sha256": "3b6813eb173144a7a4548a34ed33416877e9e05fb0f58e90997592d0b4546ded",
+    "sha256": "8dfb02e4b22f84a26506bfc0c42f835ba92ff5cacf1c6cea27c40457c2e38fa5",
+    "bytes": 69634,
+    "crop": false,
+    "video": null,
+    "roster_position": 1,
+    "original_option_alias": 1,
+    "matching_clip": null,
+    "poster": "seorin-hanok.webp",
+    "room_image": "seorin-hanok.webp"
+  },
+  {
+    "id": "hanbyeol-observatory",
+    "file": "hanbyeol-observatory.webp",
+    "original_file": "04-산중별자리전망대.png",
+    "original_size": [
+      1672,
+      941
+    ],
+    "optimized_size": [
+      900,
+      507
+    ],
+    "source_sha256": "a512305823d763ea6353e6ad283db70b7c5bb98dba1673985ae0e850e5e5eaac",
+    "sha256": "8dc7edf021eba02cc1ba86f8d18e80b17728b50e5ce2bd9b102df3aa1d23dfce",
+    "bytes": 73176,
+    "crop": false,
+    "video": null,
+    "roster_position": 2,
+    "original_option_alias": 4,
+    "matching_clip": null,
+    "poster": "hanbyeol-observatory.webp",
+    "room_image": "hanbyeol-observatory.webp"
+  },
+  {
+    "id": "yura-art-deco",
+    "file": "yura-art-deco.webp",
+    "original_file": "05-아르데코-타로살롱.png",
+    "original_size": [
+      1672,
+      941
+    ],
+    "optimized_size": [
+      900,
+      507
+    ],
+    "source_sha256": "3cb15d9a82046bfccaa953aa279dbf168249fb6ef0c46b59159ca2ee0a1681a6",
+    "sha256": "3d02c143529a6f752c1336a006e0a5fc8ccf8768da7ec4bdc5432d68b0e9ea9b",
+    "bytes": 88906,
+    "crop": false,
+    "video": null,
+    "roster_position": 3,
+    "original_option_alias": 5,
+    "matching_clip": null,
+    "poster": "yura-art-deco.webp",
+    "room_image": "yura-art-deco.webp"
+  },
+  {
+    "id": "eleanor-conservatory",
+    "file": "eleanor-conservatory.webp",
+    "original_file": "04-Eleanor.png",
+    "original_size": [
+      1536,
+      1024
+    ],
+    "optimized_size": [
+      900,
+      600
+    ],
+    "source_sha256": "c814ea7ced1d6d844341f64b91e4aba38657aacfc9bfd21096ad6abc589241ce",
+    "sha256": "9012222e30b79d5ccaefc4feb91413076f6966ba5446892bb7f8242602584a06",
+    "bytes": 85414,
+    "crop": false,
+    "video": null,
+    "roster_position": 4,
+    "original_option_alias": null,
+    "matching_clip": null,
+    "poster": "eleanor-conservatory.webp",
+    "room_image": "eleanor-conservatory.webp"
+  },
+  {
+    "id": "isabella-palace-terrace",
+    "file": "isabella-palace-terrace.webp",
+    "original_file": "05-Isabella.png",
+    "original_size": [
+      1536,
+      1024
+    ],
+    "optimized_size": [
+      900,
+      600
+    ],
+    "source_sha256": "b6735ceb794e5fc965a951779325ea77f428d06e65fcb01d97cfbc6cdc53441b",
+    "sha256": "86f8d31f234aba2780b79174c44dd27d8590289a6957c2bba16917b8dc2ebfd7",
+    "bytes": 101676,
+    "crop": false,
+    "video": null,
+    "roster_position": 5,
+    "original_option_alias": null,
+    "matching_clip": null,
+    "poster": "isabella-palace-terrace.webp",
+    "room_image": "isabella-palace-terrace.webp"
+  },
+  {
+    "id": "grace-fireside-study",
+    "file": "grace-fireside-study.webp",
+    "original_file": "06-Grace.png",
+    "original_size": [
+      1536,
+      1024
+    ],
+    "optimized_size": [
+      900,
+      600
+    ],
+    "source_sha256": "b8a9d44f60e9fc8835eb440619bc2e1c6c6061cd1e2c1a4a917a3a0d0384a9b4",
+    "sha256": "5c5c9efa71b4c8cec32d22602e9be8b1428781da29eb4496b3ffee114a9b5b2c",
+    "bytes": 99904,
+    "crop": false,
+    "video": null,
+    "roster_position": 6,
+    "original_option_alias": null,
+    "matching_clip": null,
+    "poster": "grace-fireside-study.webp",
+    "room_image": "grace-fireside-study.webp"
+  },
+  {
+    "id": "amara-ruby-salon",
+    "file": "amara-ruby-salon.webp",
+    "original_file": "07-Amara.png",
+    "original_size": [
+      1536,
+      1024
+    ],
+    "optimized_size": [
+      900,
+      600
+    ],
+    "source_sha256": "be3ed85ea237a52eaea5193908437d01f51614980bc253658074567750dd0bab",
+    "sha256": "1cb9e97c5ca6edcf93e3b512b8aa6d3c5c0c8ac8488e38558c303d2579264031",
+    "bytes": 94044,
+    "crop": false,
+    "video": null,
+    "roster_position": 7,
+    "original_option_alias": null,
+    "matching_clip": null,
+    "poster": "amara-ruby-salon.webp",
+    "room_image": "amara-ruby-salon.webp"
+  },
+  {
+    "id": "zuri-desert-pavilion",
+    "file": "zuri-desert-pavilion.webp",
+    "original_file": "08-Zuri.png",
+    "original_size": [
+      1536,
+      1024
+    ],
+    "optimized_size": [
+      900,
+      600
+    ],
+    "source_sha256": "c2d3ac49af21718676ad26eada82eedc4afc2719b1c67a32d416d9867369bab1",
+    "sha256": "35bc848be79416502ed2097c4abda4cf90b873fd5ea8f47f3e240526b95e2299",
+    "bytes": 112436,
+    "crop": false,
+    "video": null,
+    "roster_position": 8,
+    "original_option_alias": null,
+    "matching_clip": null,
+    "poster": "zuri-desert-pavilion.webp",
+    "room_image": "zuri-desert-pavilion.webp"
+  },
+  {
+    "id": "maya-garden-room",
+    "file": "maya-garden-room.webp",
+    "original_file": "09-Maya.png",
+    "original_size": [
+      1536,
+      1024
+    ],
+    "optimized_size": [
+      900,
+      600
+    ],
+    "source_sha256": "9778fa15ccca2047de9e4f4a78727f753f0168c4796140530e04589510a5cf90",
+    "sha256": "b6072aeb2ae6e01a6b282f25877fd4bfffa51a03632a08ad55ad3392ed19b018",
+    "bytes": 104728,
+    "crop": false,
+    "video": null,
+    "roster_position": 9,
+    "original_option_alias": null,
+    "matching_clip": null,
+    "poster": "maya-garden-room.webp",
+    "room_image": "maya-garden-room.webp"
+  },
+  {
+    "id": "valentina-flower-courtyard",
+    "file": "valentina-flower-courtyard.webp",
+    "original_file": "10-Valentina.png",
+    "original_size": [
+      1536,
+      1024
+    ],
+    "optimized_size": [
+      900,
+      600
+    ],
+    "source_sha256": "03e00c3cf950f071d841ab6693781ebddcddf71e7a77022d19ba1808d98efe21",
+    "sha256": "2122b160969fcf0f083d46a8ba957ce6c432d4ccc1c20e729eb8b9b93ca7bc45",
+    "bytes": 96780,
+    "crop": false,
+    "video": null,
+    "roster_position": 10,
+    "original_option_alias": null,
+    "matching_clip": null,
+    "poster": "valentina-flower-courtyard.webp",
+    "room_image": "valentina-flower-courtyard.webp"
+  },
+  {
+    "id": "lucia-stained-glass",
+    "file": "lucia-stained-glass.webp",
+    "original_file": "11-Lucia.png",
+    "original_size": [
+      1536,
+      1024
+    ],
+    "optimized_size": [
+      900,
+      600
+    ],
+    "source_sha256": "675aa746e668c9dc4d49e1632f98199cd5a811cc4b0e71aff27a967bb98b77e5",
+    "sha256": "b8202b1811b017bea11e04ce266228a53310afa844636e87440f738569a39cb3",
+    "bytes": 102084,
+    "crop": false,
+    "video": null,
+    "roster_position": 11,
+    "original_option_alias": null,
+    "matching_clip": null,
+    "poster": "lucia-stained-glass.webp",
+    "room_image": "lucia-stained-glass.webp"
+  },
+  {
+    "id": "camila-sunset-observatory",
+    "file": "camila-sunset-observatory.webp",
+    "original_file": "12-Camila.png",
+    "original_size": [
+      1536,
+      1024
+    ],
+    "optimized_size": [
+      900,
+      600
+    ],
+    "source_sha256": "70d3fc712f7ef4e8042bf71d6d4b42997f1c297bd2c3a3b2db5b74513b5fa9ad",
+    "sha256": "9ab415fc7f5b114f5f586b5a2824d7b827036848113753874fce356fd3990c19",
+    "bytes": 79312,
+    "crop": false,
+    "video": null,
+    "roster_position": 12,
+    "original_option_alias": null,
+    "matching_clip": null,
+    "poster": "camila-sunset-observatory.webp",
+    "room_image": "camila-sunset-observatory.webp"
+  }
+]

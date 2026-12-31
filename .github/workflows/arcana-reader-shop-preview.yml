@@ -1,0 +1,72 @@
+name: Arcana fictional reader shop isolated preview
+on:
+  push:
+    branches: ['work/arcana-reader-shop-preview-20261231']
+permissions:
+  contents: read
+concurrency:
+  group: arcana-reader-shop-preview
+  cancel-in-progress: false
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/work/arcana-reader-shop-preview-20261231'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Assemble exact current Arcana and isolated preview only
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/arcana" "$RUNNER_TEMP/arcana-preview-evidence"
+          archive="$(bash .github/microsites/assemble-arcana-archive.sh .github/assets/adsense-microsites-text.zip "$RUNNER_TEMP/assembled.zip" .github/assets/arcana78-stock-20261230)"
+          unzip -q "$archive" 'arcana-day.pages.dev/*' -d "$RUNNER_TEMP/arcana"
+          dest="$RUNNER_TEMP/arcana/arcana-day.pages.dev"
+          for asset in tarot-hero.png tarot-spread.png og.png; do
+            curl -fsSL --retry 2 --retry-all-errors "https://arcana-day.pages.dev/$asset" -o "$dest/$asset"
+          done
+          printf '%s  %s\n' 4473cc658b326dce0118050f9374c6b32ed2b988927dea25fe311e39de9210ed "$dest/tarot-hero.png" 4473cc658b326dce0118050f9374c6b32ed2b988927dea25fe311e39de9210ed "$dest/og.png" b9bb63615a4497bf7d46106c849ec3506ae538d60c404dfe69a5cc483d97058b "$dest/tarot-spread.png" | sha256sum --check
+          python3 - "$dest" <<'PY'
+          import hashlib,json,shutil,sys
+          from pathlib import Path
+          d=Path(sys.argv[1]);p=Path('.github/microsites/arcana-reader-shop-preview');m=json.loads((p/'assets-manifest.json').read_text())
+          assert len(m)==12 and len(set(x['id'] for x in m))==12 and all(x['matching_clip'] is None and x['video'] is None and x['crop'] is False for x in m)
+          assert [x['original_option_alias'] for x in m[:3]]==[1,4,5]
+          (d/'reader-shop').mkdir()
+          for e in m:
+           f=p/'assets'/e['file'];b=f.read_bytes()
+           assert f.stem==e['id'] and len(b)==e['bytes'] and hashlib.sha256(b).hexdigest()==e['sha256']
+           (d/'reader-shop'/f.name).write_bytes(b)
+          for name in ['app.mjs','premium.css','reader-shop.mjs']:
+           shutil.copyfile(p/'src'/name,d/'deck-v2'/name)
+          shutil.copyfile(p/'src'/'reader-font.woff',d/'deck-v2'/'fonts'/'reader-font.woff')
+          shutil.copyfile(p/'src'/'index.html',d/'index.html')
+          assert 'noindex,nofollow,noarchive' in (d/'index.html').read_text()
+          assert 'src="/ritual/ritual.mp4"' not in (d/'deck-v2'/'app.mjs').read_text()
+          print('12 unique semantic reader identities; 12 matching static images; 0 videos; temporary local preview only')
+          PY
+      - name: Pinned browser
+        run: |
+          test -x /usr/bin/google-chrome
+          npm install --prefix "$RUNNER_TEMP/arcana-browser" --ignore-scripts --no-audit --no-fund --no-package-lock playwright-core@1.56.1
+      - name: Verify actual reader selection, room identity and private card flow
+        env:
+          QA_CHROME: /usr/bin/google-chrome
+        run: |
+          set -euo pipefail
+          export QA_PLAYWRIGHT="$RUNNER_TEMP/arcana-browser/node_modules/playwright-core"
+          site="$RUNNER_TEMP/arcana/arcana-day.pages.dev"
+          evidence="$RUNNER_TEMP/arcana-preview-evidence"
+          python3 -m http.server 18762 --bind 127.0.0.1 --directory "$site" > "$RUNNER_TEMP/arcana-reader-preview.log" 2>&1 &
+          serverpid=$!; trap 'kill "$serverpid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do if curl -fsS http://127.0.0.1:18762/ > /dev/null; then break; fi; sleep 1; done
+          ARCANA_BASE=http://127.0.0.1:18762 QA_OUT="$evidence" node .github/microsites/arcana-reader-shop-preview/qa-reader-shop.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arcana-reader-shop-preview-evidence
+          path: ${{ runner.temp }}/arcana-preview-evidence
+          if-no-files-found: error
+          retention-days: 3
