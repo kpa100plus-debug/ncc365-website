@@ -9,8 +9,8 @@
     },
     {
       "path": "deck-v2/app.mjs",
-      "bytes": 30880,
-      "sha256": "f536cbc4ad0004f6862c20fb26a11ae57ef36378a02572ad4d94869a3b6d6bd6",
+      "bytes": 31246,
+      "sha256": "c2ff596b7dcfd1f50a5fed7246ac86c92e0f5035f8096efbf198290fc57ac7c6",
       "previousSha256": "8ea5ace23d89f0866e6baf461e72d69291c5a6b2baa82710a00add13503de656"
     },
     {
@@ -51,8 +51,8 @@
     },
     {
       "path": "deck-v2/premium.css",
-      "bytes": 25083,
-      "sha256": "12720f9b571eb7149da123a65d19df32977fe2e7fd1f42778d1044d86cdf1a1d",
+      "bytes": 27916,
+      "sha256": "abc39304c78a4ea03d0acf310a35b1f38cafd9bbffd9c24cf8a71175dbc8fd27",
       "previousSha256": "edd5ddcbf10b9202cd3515513ff13d9a55507010838a994553a58ec513b8ab3f"
     },
     {
@@ -135,8 +135,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 6357,
-      "sha256": "43c0c5e66a34aab1e891eb241248ebcb4917932e7b665c439a6a24d8b3b8a40d",
+      "bytes": 6349,
+      "sha256": "77c319b57bf3e2d27768f1ff2bb59dd8944d98ca7aa36698c21c3e72df8988e3",
       "previousSha256": "18804f364d3acbccb1c02e524f71150c08153620e7cc516a6038f3161966c855"
     },
     {
