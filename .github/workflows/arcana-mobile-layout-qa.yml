@@ -1,0 +1,58 @@
+name: Arcana Day mobile layout isolated review
+on:
+  push:
+    branches: ['work/arcana-mobile-layout-qa-20261231']
+permissions:
+  contents: read
+concurrency:
+  group: arcana-mobile-layout-qa-20261231
+  cancel-in-progress: false
+jobs:
+  browser:
+    if: github.ref == 'refs/heads/work/arcana-mobile-layout-qa-20261231'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Assemble immutable base and manifest-verified review candidate
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/arcana" "$RUNNER_TEMP/arcana-evidence"
+          archive="$(bash .github/microsites/assemble-arcana-archive.sh .github/assets/adsense-microsites-text.zip "$RUNNER_TEMP/assembled.zip" .github/assets/arcana78-stock-20261230)"
+          unzip -q "$archive" 'arcana-day.pages.dev/*' -d "$RUNNER_TEMP/arcana"
+          dest="$RUNNER_TEMP/arcana/arcana-day.pages.dev"
+          for asset in tarot-hero.png tarot-spread.png og.png; do
+            curl --fail --location --silent --show-error --retry 2 --retry-all-errors "https://arcana-day.pages.dev/$asset" -o "$dest/$asset"
+          done
+          printf '%s  %s\n' 4473cc658b326dce0118050f9374c6b32ed2b988927dea25fe311e39de9210ed "$dest/tarot-hero.png" 4473cc658b326dce0118050f9374c6b32ed2b988927dea25fe311e39de9210ed "$dest/og.png" b9bb63615a4497bf7d46106c849ec3506ae538d60c404dfe69a5cc483d97058b "$dest/tarot-spread.png" | sha256sum --check
+          printf '%s\n' "$(sha256sum "$archive")" > "$RUNNER_TEMP/arcana-evidence/assembled-sha.txt"
+      - name: Pinned browser
+        run: |
+          test -x /usr/bin/google-chrome
+          npm install --prefix "$RUNNER_TEMP/arcana-browser" --ignore-scripts --no-audit --no-fund --no-package-lock playwright-core@1.56.1
+      - name: Inspect fresh layout and full functional regression
+        env:
+          QA_CHROME: /usr/bin/google-chrome
+        run: |
+          set -euo pipefail
+          export QA_PLAYWRIGHT="$RUNNER_TEMP/arcana-browser/node_modules/playwright-core"
+          site="$RUNNER_TEMP/arcana/arcana-day.pages.dev"
+          evidence="$RUNNER_TEMP/arcana-evidence"
+          python3 -m http.server 18762 --bind 127.0.0.1 --directory "$site" > "$RUNNER_TEMP/arcana-layout-server.log" 2>&1 &
+          serverpid=$!; trap 'kill "$serverpid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do if curl -fsS http://127.0.0.1:18762/ > /dev/null; then break; fi; sleep 1; done
+          ARCANA_BASE=http://127.0.0.1:18762 QA_OUT="$evidence/mobile-layout" node .github/microsites/arcana-deep-qa/qa-mobile-layout.cjs
+          node .github/microsites/arcana-deep-qa/semantic-qa.mjs "$site" "$evidence"
+          node .github/microsites/arcana-deep-qa/privacy-pure.mjs "$site" > "$evidence/privacy-pure-report.txt"
+          node .github/microsites/arcana-deep-qa/browser-qa.mjs "$site" "$evidence"
+          ARCANA_BASE=http://127.0.0.1:18762 QA_OUT="$evidence/privacy" node .github/microsites/arcana-deep-qa/qa-privacy.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arcana-mobile-layout-evidence
+          path: ${{ runner.temp }}/arcana-evidence
+          if-no-files-found: error
+          retention-days: 3
