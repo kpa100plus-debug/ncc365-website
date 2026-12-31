@@ -1,4 +1,4 @@
-name: Arcana Day isolated idle and full ritual review
+name: Arcana Day live idle and full ritual verification
 on:
   push:
     branches: ['work/arcana-idle-motion-qa-20261231']
@@ -33,7 +33,7 @@ jobs:
         run: |
           test -x /usr/bin/google-chrome
           npm install --prefix "$RUNNER_TEMP/arcana-browser" --ignore-scripts --no-audit --no-fund --no-package-lock playwright-core@1.56.1
-      - name: Actual frame changes, ambient loop and mandatory full ritual
+      - name: Production asset parity and actual live browser
         env:
           QA_CHROME: /usr/bin/google-chrome
         run: |
@@ -41,18 +41,39 @@ jobs:
           export QA_PLAYWRIGHT="$RUNNER_TEMP/arcana-browser/node_modules/playwright-core"
           site="$RUNNER_TEMP/arcana/arcana-day.pages.dev"
           evidence="$RUNNER_TEMP/arcana-evidence"
-          python3 -m http.server 18762 --bind 127.0.0.1 --directory "$site" > "$RUNNER_TEMP/arcana-idle-server.log" 2>&1 &
-          serverpid=$!; trap 'kill "$serverpid" 2>/dev/null || true' EXIT
-          for i in $(seq 1 20); do if curl -fsS http://127.0.0.1:18762/ > /dev/null; then break; fi; sleep 1; done
-          ARCANA_BASE=http://127.0.0.1:18762 QA_OUT="$evidence/idle" node .github/microsites/arcana-deep-qa/qa-idle-motion.cjs
+          python3 - "$site" "$evidence" <<'PY'
+          import sys,json,pathlib,hashlib,urllib.request,re,time,concurrent.futures
+          root=pathlib.Path(sys.argv[1]); out=pathlib.Path(sys.argv[2]); urls=[p for p in root.rglob('*') if p.is_file()]
+          def check(p):
+              relative=p.relative_to(root).as_posix(); expected=p.read_bytes()
+              for attempt in range(5):
+                  try:
+                      with urllib.request.urlopen(urllib.request.Request('https://arcana-day.pages.dev/'+relative,headers={'User-Agent':'Mozilla/5.0','Cache-Control':'no-cache'}),timeout=25) as response: live=response.read()
+                      if relative.endswith('.html'):
+                          live=re.sub(rb'<script defer src="https://static\.cloudflareinsights\.com/beacon\.min\.js[^>]*></script>',b'',live)
+                      return dict(path=relative,match=live==expected,expected=hashlib.sha256(expected).hexdigest(),actual=hashlib.sha256(live).hexdigest())
+                  except Exception as e:
+                      if attempt==4:return dict(path=relative,match=False,error=str(e))
+                      time.sleep(2)
+          for attempt in range(15):
+              if check(root/'ritual/idle.mp4')['match']:break
+              time.sleep(10)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex: rows=list(ex.map(check,urls))
+          (out/'live-asset-parity.json').write_text(json.dumps(rows,indent=2))
+          print('exact asset parity:',sum(x['match'] for x in rows),'/',len(rows))
+          bad=[x for x in rows if not x['match']]
+          print(bad)
+          assert not bad
+          PY
+          ARCANA_BASE=https://arcana-day.pages.dev QA_OUT="$evidence/idle" node .github/microsites/arcana-deep-qa/qa-idle-motion.cjs
           node .github/microsites/arcana-deep-qa/semantic-qa.mjs "$site" "$evidence"
           node .github/microsites/arcana-deep-qa/privacy-pure.mjs "$site" > "$evidence/privacy-pure-report.txt"
-          node .github/microsites/arcana-deep-qa/browser-qa.mjs "$site" "$evidence"
-          ARCANA_BASE=http://127.0.0.1:18762 QA_OUT="$evidence/privacy" node .github/microsites/arcana-deep-qa/qa-privacy.cjs
+          QA_LIVE=https://arcana-day.pages.dev node .github/microsites/arcana-deep-qa/browser-qa.mjs "$site" "$evidence"
+          ARCANA_BASE=https://arcana-day.pages.dev QA_OUT="$evidence/privacy" node .github/microsites/arcana-deep-qa/qa-privacy.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: arcana-idle-motion-evidence
+          name: arcana-idle-motion-live-evidence
           path: ${{ runner.temp }}/arcana-evidence
           if-no-files-found: error
           retention-days: 3
