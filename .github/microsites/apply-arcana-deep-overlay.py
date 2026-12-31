@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify an immutable Arcana source archive and apply only manifest-listed text overrides."""
+"""Verify an immutable Arcana source archive and apply only manifest-listed text overrides and the exact verified Korean font subset."""
 from __future__ import annotations
 import hashlib, json, sys, zipfile
 from pathlib import Path, PurePosixPath
@@ -20,13 +20,16 @@ def main(base: Path, overlay: Path, output: Path) -> None:
     for entry in manifest['files']:
         rel = entry['path']; p = PurePosixPath(rel)
         assert p.as_posix() == rel and not p.is_absolute() and all(x not in ('', '.', '..') for x in p.parts), rel
-        assert p.suffix in EXTENSIONS and not rel.endswith(('/art-manifest.json','/fallback-manifest.json')), rel
+        assert (p.suffix in EXTENSIONS or rel == 'deck-v2/fonts/kr-context.woff') and not rel.endswith(('/art-manifest.json','/fallback-manifest.json')), rel
         assert not rel.startswith('ritual/') or p.suffix == '.css', rel
         assert rel not in listed, rel
         listed.add(rel); f = overlay/'files'/rel
         assert f.is_file() and not f.is_symlink() and (overlay/'files').resolve() in f.resolve().parents, rel
         b = f.read_bytes(); assert b and len(b)==entry['bytes'] and sha(b)==entry['sha256'], rel
-        b.decode('utf-8')
+        if rel == 'deck-v2/fonts/kr-context.woff':
+            assert sha(b) == 'a41bba975994571012daa407c55bceca62aa327cb45825953429a433fb5e5ca1' and b[:4] == b'wOFF', rel
+        else:
+            b.decode('utf-8')
         changes[PREFIX+rel] = b
     assert changes and 'index.html' in listed and 'deck-v2/app.mjs' in listed
     actual = {p.relative_to(overlay/'files').as_posix() for p in (overlay/'files').rglob('*') if p.is_file()}

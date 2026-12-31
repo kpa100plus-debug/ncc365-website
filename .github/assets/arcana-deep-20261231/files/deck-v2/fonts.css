@@ -1,0 +1,19 @@
+/* Subsets of SIL OFL Noto fonts; notices in /deck-v2/fonts/. Self-hosted, no remote font request. */
+@font-face{font-family:ArcanaKR;src:url('/deck-v2/fonts/kr.woff') format('woff');font-weight:100 900;font-display:swap;unicode-range:U+1100-11FF,U+3130-318F,U+AC00-D7FF,U+3000-303F,U+3400-9FFF,U+F900-FAFF,U+FF00-FFEF}
+@font-face{font-family:ArcanaJP;src:url('/deck-v2/fonts/jp.woff') format('woff');font-weight:100 900;font-display:swap;unicode-range:U+3000-30FF,U+3400-9FFF,U+F900-FAFF,U+FF00-FFEF}
+@font-face{font-family:ArcanaSC;src:url('/deck-v2/fonts/sc.woff') format('woff');font-weight:100 900;font-display:swap;unicode-range:U+3000-303F,U+3400-9FFF,U+F900-FAFF,U+FF00-FFEF}
+@font-face{font-family:ArcanaArabic;src:url('/deck-v2/fonts/arabic.woff') format('woff');font-weight:100 900;font-display:swap;unicode-range:U+0600-08FF}
+@font-face{font-family:ArcanaDevanagari;src:url('/deck-v2/fonts/devanagari.woff') format('woff');font-weight:100 900;font-display:swap;unicode-range:U+0900-097F}
+@font-face{font-family:ArcanaBengali;src:url('/deck-v2/fonts/bengali.woff') format('woff');font-weight:100 900;font-display:swap;unicode-range:U+0980-09FF}
+@font-face{font-family:ArcanaThai;src:url('/deck-v2/fonts/thai.woff') format('woff');font-weight:100 900;font-display:swap;unicode-range:U+0E00-0E7F}
+html[lang^="ko"] body,html[lang^="ko"] #editorial-hub{font-family:ArcanaKR,"Noto Sans KR","Noto Sans CJK KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+html[lang^="ja"] body{font-family:ArcanaJP,system-ui,sans-serif}
+html[lang^="zh"] body{font-family:ArcanaSC,system-ui,sans-serif}
+html[lang^="ar"] body,html[lang^="ur"] body{font-family:ArcanaArabic,system-ui,sans-serif}
+html[lang^="hi"] body{font-family:ArcanaDevanagari,system-ui,sans-serif}
+html[lang^="bn"] body{font-family:ArcanaBengali,system-ui,sans-serif}
+html[lang^="th"] body{font-family:ArcanaThai,system-ui,sans-serif}
+.language select,.language option{font-family:ArcanaKR,ArcanaJP,ArcanaSC,ArcanaArabic,ArcanaDevanagari,ArcanaBengali,ArcanaThai,system-ui,sans-serif}
+
+/* OFL Noto Sans CJK KR supplement: glyphs absent from the immutable initial subset. */
+@font-face{font-family:ArcanaKR;src:url('/deck-v2/fonts/kr-context.woff') format('woff');font-weight:100 900;font-display:swap;unicode-range:U+ACBC,U+AF2D,U+B010,U+B04A,U+B0A1,U+B2D8,U+B784,U+B835,U+B9FA,U+BA39,U+BA58,U+BAAB,U+BB47,U+BD09,U+BE75,U+C0BC,U+C1A1,U+C2B7,U+C528,U+C561,U+C9DA,U+CF54,U+D131,U+D5E4,U+D758}

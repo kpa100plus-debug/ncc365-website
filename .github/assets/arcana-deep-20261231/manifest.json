@@ -38,9 +38,21 @@
       "previousSha256": null
     },
     {
+      "path": "deck-v2/fonts/kr-context.woff",
+      "bytes": 5648,
+      "sha256": "a41bba975994571012daa407c55bceca62aa327cb45825953429a433fb5e5ca1",
+      "previousSha256": null
+    },
+    {
+      "path": "deck-v2/fonts.css",
+      "bytes": 2462,
+      "sha256": "7c3b5a46b279f0a1d2d3935cab2e4f9604612e7a981c92377b4045d75de7bfb8",
+      "previousSha256": "b0383c4053debc87114e66053bf0cf43c95fdbab251b4e8a495ce5927501c2d2"
+    },
+    {
       "path": "deck-v2/premium.css",
-      "bytes": 22933,
-      "sha256": "1d1fbf31f6b25a61d2e6b1fd6302100dfe26c18e7281c5eeea343f049d0da33a",
+      "bytes": 23402,
+      "sha256": "a5843a1af58b6d3735c877ec8508c057952c55e0559975e5332f585421c4f0e5",
       "previousSha256": "edd5ddcbf10b9202cd3515513ff13d9a55507010838a994553a58ec513b8ab3f"
     },
     {

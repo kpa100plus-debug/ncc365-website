@@ -18,7 +18,7 @@ html[lang^="ja"] body,html[lang^="zh"] body{word-break:normal;line-break:strict}
 .deck-heading button,.section-heading button{max-width:45%;white-space:normal;overflow-wrap:anywhere}
 .topic-select label{min-width:0}
 @media(max-width:780px){.hero-v2,.story-v2{grid-template-columns:minmax(0,1fr)}.deck-heading button{flex:0 1 auto;max-width:42%}.deck-heading>div{flex:1 1 0}}
-html[lang^="ko"] #editorial-hub h2,html[lang^="ko"] #editorial-hub .hub-card strong{font-family:ArcanaKR,"Noto Sans KR",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere;line-height:1.35}
+html[lang^="ko"] #editorial-hub h2,html[lang^="ko"] #editorial-hub .hub-card strong{font-family:ArcanaKR,"Noto Sans KR","Noto Sans CJK KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere;line-height:1.35}
 html[lang^="ko"] #editorial-hub .hub-card strong{font-size:1.28rem;font-weight:720}
 
 /* Gallery hotfix: reserve the complete card frame, and show a named status rather than an empty card if all same-art requests fail. */
@@ -117,3 +117,10 @@ img[data-orientation="reversed"],img[data-orientation="upright"]{transform:none}
 .return-note{color:var(--gold)}
 @media(max-width:780px){.topic-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.modes{grid-template-columns:repeat(2,minmax(0,1fr))}.result-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.topic-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.question-block{padding:12px}.question-footer{align-items:flex-start}.question-footer p{font-size:.75rem}.question-footer button{max-width:43%}.practice-grid,.compare-grid{grid-template-columns:minmax(0,1fr)}.pair-list article,.practice-grid article,.practical>article{padding:13px}.synthesis,.practical{padding-block:20px}.saved-entry .saved-row{grid-template-columns:minmax(0,1fr) auto}.saved-entry .saved-row strong{grid-column:1;grid-row:2}.saved-entry .saved-row span:last-child{grid-column:2;grid-row:1/3}.result-actions button{padding-inline:7px}.hero-visual{min-height:160px}}
+
+/* Keep atomic ordinal / topic tokens intact in both desktop and mobile flow. */
+.modes button>span{white-space:nowrap;overflow-wrap:normal;word-break:normal;flex:none}
+.topic-badge{white-space:nowrap;overflow-wrap:normal;word-break:keep-all;flex:none;max-width:100%;text-align:center}
+.result-top{flex-wrap:wrap;gap:10px}
+.arcana #reading,.arcana #saved,.arcana #story,.arcana #results{scroll-margin-top:8px}
+
