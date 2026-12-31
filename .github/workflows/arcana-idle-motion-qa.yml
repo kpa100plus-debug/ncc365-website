@@ -64,7 +64,7 @@ jobs:
           bad=[x for x in rows if not x['match']]
           print(bad)
           assert not bad
-          with urllib.request.urlopen('https://arcana-day.pages.dev/',timeout=25) as response:
+          with urllib.request.urlopen(urllib.request.Request('https://arcana-day.pages.dev/',headers={'User-Agent':'Mozilla/5.0','Cache-Control':'no-cache'}),timeout=25) as response:
               headers=dict(response.headers.items()); (out/'live-response-headers.json').write_text(json.dumps(headers,indent=2))
           PY
           ARCANA_BASE=https://arcana-day.pages.dev QA_OUT="$evidence/idle" node .github/microsites/arcana-deep-qa/qa-idle-motion.cjs
