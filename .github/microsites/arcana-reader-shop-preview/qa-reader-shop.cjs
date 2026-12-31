@@ -13,7 +13,7 @@ try{
   assert.equal(await p.locator('[data-reader][aria-pressed=true]').count(),0);
   assert.equal(await p.locator('meta[name=robots]').getAttribute('content'),'noindex,nofollow,noarchive');
   await p.locator('.hero-cta').click();assert.equal(new URL(p.url()).hash,'#reader-shop');
-  await p.locator('[data-reader]').first().waitFor();await p.screenshot({path:path.join(out,'shop-top-'+width+'.png')});
+  await p.locator('[data-reader]').first().waitFor();await p.locator('[data-reader] img').evaluateAll(async a=>{await Promise.all(a.map(i=>i.decode()))});await p.screenshot({path:path.join(out,'shop-top-'+width+'.png')});
   for(const id of ids){const im=p.locator('[data-reader="'+id+'"] img');await im.scrollIntoViewIfNeeded();await im.evaluate(i=>i.decode());assert.equal(await im.evaluate(i=>getComputedStyle(i).objectFit),'contain');assert(await im.evaluate(i=>i.naturalWidth>0&&i.naturalHeight>0));}
   await p.locator('#reader-shop').screenshot({path:path.join(out,'gallery-'+width+'.png')});
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow '+width);
@@ -24,7 +24,7 @@ try{
    await p.locator('[data-reader="'+id+'"]').click();await p.locator('[data-selected-reader="'+id+'"]').waitFor();assert.equal(await p.locator('[data-reader][aria-pressed=true]').count(),1);
    assert.equal(await p.locator('[data-reader="'+id+'"]').getAttribute('aria-pressed'),'true');
    assert((await p.locator('[data-selected-reader="'+id+'"] img').getAttribute('src')).includes(id));
-   if(n===0){await p.locator('#start-ritual').click();assert(await p.locator('#profile-error').isVisible());await p.locator('#profile-name').fill('PREVIEW_PRIVATE_NAME');await p.locator('#profile-birth').fill('1990-02-28')}
+   if(n===0){await p.locator('[data-selected-reader]').screenshot({path:path.join(out,'selected-context-'+width+'.png')});await p.locator('#start-ritual').click();assert(await p.locator('#profile-error').isVisible());await p.locator('#profile-name').fill('PREVIEW_PRIVATE_NAME');await p.locator('#profile-birth').fill('1990-02-28')}
    await p.locator('#start-ritual').click();await p.locator('[data-room-id="'+id+'"]').waitFor();
    assert.equal(await p.locator('video').count(),0);assert.equal(await p.locator('.reader-still-label').innerText(),'정지 이미지 · 영상 아님');
    assert((await p.locator('[data-room-id="'+id+'"] img').getAttribute('src')).endsWith('/'+id+'.webp'));
@@ -34,12 +34,17 @@ try{
    readerCases.push({width,id,matchingStill:true,noVideo:true,selectionActive:true});
   }
   await p.locator('#reader-test-static').click();await p.locator('.deck-card:not(:disabled)').first().waitFor();await p.locator('[data-index="0"]').click();await p.locator('#reveal').click();await p.locator('#results').waitFor();
-  assert.equal(await p.locator('.result-card').count(),1);assert(!decodeURIComponent(p.url()).includes('PREVIEW_PRIVATE_NAME'));
+  assert.equal(await p.locator('.result-card').count(),1);assert(!decodeURIComponent(p.url()).includes('PREVIEW_PRIVATE_NAME'));await p.locator('#results').screenshot({path:path.join(out,'result-'+width+'.png')});
   assert(!/readerId=|focus=|aspect=|detail=|birth=|name=/.test(p.url()));
   await p.locator('#save-reading').click();await p.locator('[data-saved]').first().click();assert.equal(await p.locator('[data-selected-reader="'+cases.at(-1)+'"]').count(),1);
   const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('arcana-readings-v2'))[0]);assert.equal(saved.readerId,cases.at(-1));assert(!JSON.stringify(saved).includes('PREVIEW_PRIVATE_NAME'));assert(!JSON.stringify(saved).includes('1990-02-28'));
   await p.locator('#share-reading').click();await p.locator('.share-copy').click();await p.waitForFunction(()=>document.querySelector('.share-status')?.textContent?.length>0);const share=await p.evaluate(()=>navigator.clipboard.readText());assert(!/readerId=|focus=|aspect=|detail=|PREVIEW_PRIVATE_NAME|1990-02-28/.test(share));
   await p.locator('.share-close').click();const receiverContext=await b.newContext({locale:'ko-KR',viewport:{width,height:844}}),receiver=await receiverContext.newPage();await receiver.goto(share);await receiver.locator('#results').waitFor();assert.equal(await receiver.locator('[data-selected-reader]').count(),0);assert.equal(await receiver.locator('#profile-name').count(),0);assert.equal(await receiver.locator('.symbolic-reflection').count(),0);await receiverContext.close();
+  if(width===390){
+   await p.locator('#new-reading').click();await p.locator('[data-reader="'+ids[0]+'"]').click();await p.locator('[data-mode="deep"]').click();await p.locator('[data-topic="career"]').click();await p.locator('#reading-question').fill('새 프로젝트를 시작하기 전에 확인할 점');
+   await p.locator('#start-ritual').click();await p.locator('[data-room-id="'+ids[0]+'"]').waitFor();await p.locator('#reader-test-static').click();
+   for(const i of [0,1,2])await p.locator('[data-index="'+i+'"]').click();await p.locator('#reveal').click();await p.locator('#results').waitFor();assert.equal(await p.locator('.result-card').count(),3);assert.equal(await p.locator('.practice-steps li').count(),3);await p.locator('#results').screenshot({path:path.join(out,'result-deep-390.png')});
+  }
   assert.equal(requests.filter(u=>/\.mp4(?:\?|$)/.test(u)).length,0);assert.equal(errors.length,0,errors.join('\n'));
   widths.push({width,pass:true,allPortraitsLoaded:12,profileValidation:true,matchingRoomSelection:true,saveAndShare:true,noFilmRequests:true});await ctx.close();
  }

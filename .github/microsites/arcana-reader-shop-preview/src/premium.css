@@ -224,3 +224,5 @@ html[lang^="ko"] .hero-copy .copy-line,html[lang^="ko"] .reading-intro .copy-lin
 @media(max-width:480px){.reader-shop{width:calc(100% - 32px);padding-block:32px}.reader-grid{gap:10px}.reader-meta{padding:10px;gap:6px}.reader-meta strong{font-size:1.02rem}.reader-scene{font-size:.72rem}.reader-trait{font-size:.78rem;min-height:2.5em}.reader-choose{font-size:.77rem;min-height:40px}.reader-picked{grid-template-columns:98px minmax(0,1fr);gap:10px}.reader-picked h3{font-size:1.08rem}.reader-picked p{font-size:.78rem}.reader-change{grid-column:1/-1}.reader-still-label{font-size:.7rem}.reader-preview-ritual[data-phase=preview-room] .ritual-info{padding:12px}}
 
 @font-face{font-family:ArcanaKR;src:url('/deck-v2/fonts/reader-font.woff') format('woff');font-weight:100 900;font-display:swap;unicode-range:U+B428,U+B730,U+B80C,U+B871,U+BCA8,U+C12C,U+C154,U+C5D8,U+C625,U+C724,U+CD1B,U+D138,U+D14C,U+D540}
+
+.reader-description{text-wrap:balance}.reader-description .copy-line{display:block;word-break:keep-all;overflow-wrap:normal}
