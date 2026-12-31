@@ -1,0 +1,62 @@
+name: Arcana Day responsive live production QA
+on:
+  push:
+    branches: ['work/arcana-mobile-layout-qa-20261231']
+    paths: ['.github/workflows/arcana-mobile-layout-live-qa.yml']
+permissions:
+  contents: read
+jobs:
+  actual-live:
+    if: github.ref == 'refs/heads/work/arcana-mobile-layout-qa-20261231'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Verify exact production runtime bytes and unchanged media
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/arcana-live-evidence/live-source"
+          for f in deck-v2/app.mjs deck-v2/premium.css index.html tarot-hero.png tarot-spread.png ritual/ritual.mp4; do
+            mkdir -p "$RUNNER_TEMP/arcana-live-evidence/live-source/$(dirname "$f")"
+            curl -fsSL --retry 3 --retry-all-errors "https://arcana-day.pages.dev/$f" -o "$RUNNER_TEMP/arcana-live-evidence/live-source/$f"
+          done
+          python3 - "$RUNNER_TEMP/arcana-live-evidence/live-source" <<'PY'
+          import hashlib,re,json,sys
+          from pathlib import Path
+          r=Path(sys.argv[1]);expected={'deck-v2/app.mjs':'c2ff596b7dcfd1f50a5fed7246ac86c92e0f5035f8096efbf198290fc57ac7c6','deck-v2/premium.css':'abc39304c78a4ea03d0acf310a35b1f38cafd9bbffd9c24cf8a71175dbc8fd27','index.html':'77c319b57bf3e2d27768f1ff2bb59dd8944d98ca7aa36698c21c3e72df8988e3','tarot-hero.png':'4473cc658b326dce0118050f9374c6b32ed2b988927dea25fe311e39de9210ed','tarot-spread.png':'b9bb63615a4497bf7d46106c849ec3506ae538d60c404dfe69a5cc483d97058b','ritual/ritual.mp4':'7a6bddb3118052b0a609c4dc6e625800612fc2fde42c0a8f7a799c2f53604dcc'}
+          report=[]
+          for f,h in expected.items():
+            d=(r/f).read_bytes()
+            if f=='index.html':d=re.sub(rb'<!-- Cloudflare Pages Analytics -->.*?<!-- Cloudflare Pages Analytics -->',b'',d,flags=re.S)
+            s=hashlib.sha256(d).hexdigest()
+            assert s==h,(f,s,h)
+            report.append({'path':f,'sha256':s,'exact':True})
+          (r.parent/'live-hashes.json').write_text(json.dumps(report,indent=2))
+          PY
+          rm -rf "$RUNNER_TEMP/arcana-live-evidence/live-source"
+      - name: Pinned browser
+        run: |
+          test -x /usr/bin/google-chrome
+          npm install --prefix "$RUNNER_TEMP/arcana-browser" --ignore-scripts --no-audit --no-fund --no-package-lock playwright-core@1.56.1
+      - name: Real live responsive interaction and preservation
+        env:
+          QA_CHROME: /usr/bin/google-chrome
+          QA_LIVE: https://arcana-day.pages.dev/
+          ARCANA_BASE: https://arcana-day.pages.dev
+        run: |
+          set -euo pipefail
+          export QA_PLAYWRIGHT="$RUNNER_TEMP/arcana-browser/node_modules/playwright-core"
+          evidence="$RUNNER_TEMP/arcana-live-evidence"
+          QA_OUT="$evidence/mobile-layout" node .github/microsites/arcana-deep-qa/qa-mobile-layout.cjs
+          node .github/microsites/arcana-deep-qa/browser-qa.mjs "$PWD" "$evidence"
+          QA_OUT="$evidence/privacy" node .github/microsites/arcana-deep-qa/qa-privacy.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arcana-responsive-live-evidence
+          path: ${{ runner.temp }}/arcana-live-evidence
+          if-no-files-found: error
+          retention-days: 3
