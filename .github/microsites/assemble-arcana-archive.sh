@@ -35,4 +35,11 @@ with zipfile.ZipFile(base) as b,zipfile.ZipFile(out) as n:
  assert all(prefix+f'deck-v2/{i:02}.webp' in n.namelist() and prefix+f'deck-v2/fallback/{i:02}.jpg' in n.namelist() for i in range(78))
 print(f"Exact archive ready: {out.stat().st_size} bytes, {len(outside)} other-site entries unchanged.",file=sys.stderr)
 PY
-printf '%s\n' "$out"
+overlay="$(dirname "$parts")/arcana-deep-20261231"
+if [[ -f "$overlay/manifest.json" ]]; then
+  deep_out="${out%.zip}.deep.zip"
+  python "$(dirname "${BASH_SOURCE[0]}")/apply-arcana-deep-overlay.py" "$out" "$overlay" "$deep_out"
+  printf '%s\n' "$deep_out"
+else
+  printf '%s\n' "$out"
+fi

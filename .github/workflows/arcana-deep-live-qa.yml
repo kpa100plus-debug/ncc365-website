@@ -1,0 +1,43 @@
+name: Arcana Day deep reading live production QA
+on:
+  workflow_run:
+    workflows: ['Deploy AdSense microsites']
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: arcana-deep-live-qa
+  cancel-in-progress: false
+jobs:
+  actual-live:
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && contains(github.event.workflow_run.head_commit.message, '[Arcana-Only]') && contains(github.event.workflow_run.head_commit.message, 'REF-ARCANA-DAY-DEEP-READING-20261231-KST') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Pinned browser package
+        run: |
+          test -x /usr/bin/google-chrome
+          npm install --prefix "$RUNNER_TEMP/arcana-browser" --ignore-scripts --no-audit --no-fund --no-package-lock playwright-core@1.56.1
+      - name: Real live mobile and PC interaction, no account or external submissions
+        env:
+          QA_CHROME: /usr/bin/google-chrome
+          QA_LIVE: https://arcana-day.pages.dev/
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/arcana-live-evidence"
+          export QA_PLAYWRIGHT="$RUNNER_TEMP/arcana-browser/node_modules/playwright-core"
+          node .github/microsites/arcana-deep-qa/browser-qa.mjs "$PWD" "$RUNNER_TEMP/arcana-live-evidence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arcana-deep-live-evidence
+          path: ${{ runner.temp }}/arcana-live-evidence
+          if-no-files-found: error
+          retention-days: 3

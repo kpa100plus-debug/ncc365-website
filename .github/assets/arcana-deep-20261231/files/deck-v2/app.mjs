@@ -1,0 +1,148 @@
+import {wireCardArt} from './art-loader.mjs?v=20261230-full78';
+import {ui} from './ui-text.mjs';
+import {topicActions,reflectionQuestion} from './topic-actions.mjs';
+import {MODES,THEMES,countFor,day,seed,deal,parse,urlFor,normalizeSaved,signature,cleanQuestion,questionProfile} from './engine-deep.mjs';
+import {readCard,makeReading,positions} from './deep-reading.mjs';
+import {copy} from './deep-copy.mjs';
+const D=await fetch('/arcana-locales-v2.json').then(r=>{if(!r.ok)throw Error('locale data unavailable');return r.json()});
+const root=document.querySelector('#root'),hub=document.querySelector('#editorial-hub'),langKey='arcana-locale',saveKey='arcana-readings-v2',returnKey='arcana-return-day-v1';
+const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
+const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,v=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[v]));
+function getLocale(v){const l=(v||'').toLowerCase().replace('_','-').split('-')[0];return D.w.some(x=>x.code===l)?l:null}
+let pref;try{pref=localStorage.getItem(langKey)}catch{}
+const params=new URLSearchParams(location.search),locale=getLocale(params.get('lang'))||getLocale(pref)||(navigator.languages||[]).map(getLocale).find(Boolean)||'en';
+let state=parse(location.href,locale),picked=[],flipping=false,phase=state.chosen.length?'ready':'pending',animation=0,activeVideo=null,compareIndex=null,showExamples=false;
+const t=()=>ui[state.locale],old=()=>D.te[state.locale],cp=()=>copy(state.locale),themelabel=(s=state)=>D.re[state.locale][Math.max(0,THEMES.indexOf(s.theme))],modeLabel=m=>m==='deep'?cp()[1]:t()[MODES.indexOf(m)];
+const meaning=(c,theme=state.theme)=>readCard(c,state.locale,Math.max(0,THEMES.indexOf(theme)));
+const name=id=>meaning({id,reversed:false}).name;
+const image=id=>'/deck-v2/'+String(id).padStart(2,'0')+'.webp';
+const artAttrs=c=>' data-card-art="'+String(c.id).padStart(2,'0')+'" loading="eager" decoding="async" width="600" height="900"';
+const busy=()=>phase==='film'||flipping;
+const saves=()=>{let a=read(saveKey,[]);return Array.isArray(a)?a.map(normalizeSaved).filter(Boolean):[]};
+const reading=s=>makeReading({...s,locale:state.locale},{themeLabel:themelabel(s)});
+function sync(){history.replaceState({},'',urlFor(state,location.href))}
+function focus(sel){root.querySelector(sel)?.focus({preventScroll:true})}
+function setStatus(text){const p=root.querySelector('#save-status');if(p)p.textContent=text}
+function nextDay(){const d=new Date();d.setDate(d.getDate()+1);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+const examplesKO=[
+ ['새로운 인연을 위해 어떤 태도로 대화할까?','지금 관계에서 어떤 경계를 지켜야 할까?'],
+ ['이번 달 지출에서 무엇부터 점검할까?','충동적으로 결정하지 않으려면 무엇을 비교할까?'],
+ ['새 프로젝트를 시작하기 전에 무엇을 확인할까?','일의 우선순위를 바꿀 때 어떤 기준을 적용할까?'],
+ ['반복되는 습관에서 무엇을 바꿀까?','오늘 내 감정을 어떻게 돌볼까?'],
+ ['상대와 오해를 줄이려면 어떻게 말할까?','관계에서 부담을 느낄 때 지킬 경계는 무엇일까?'],
+ ['가족 간 역할을 어떻게 조율할까?','어떤 도움을 요청하거나 함께 나눌까?'],
+ ['오늘 무리하지 않는 루틴은 무엇일까?','내가 쉴 시간을 어떻게 지킬까?'],
+ ['첫 발걸음을 작게 시작하려면 무엇이 필요할까?','새로운 계획의 실제 조건을 무엇부터 확인할까?'],
+ ['두 가지 선택지를 어떤 기준으로 비교할까?','조금 더 기다릴지 지금 결정할지 무엇을 확인할까?'],
+ ['이번 이동에서 시간과 안전을 어떻게 준비할까?','계획에 변화가 생긴다면 어떤 대안을 둘까?'],
+ ['공부를 시작하기 전에 무엇을 준비할까?','최근 학습에서 어떤 실수를 줄일까?'],
+ ['작품의 초안을 어떻게 시작할까?','평가보다 어떤 표현에 집중할까?']
+];
+const examplesEN=[
+ ['How can I approach a new connection in conversation?','What boundary matters in my relationship?'],
+ ['What should I check first in this month’s spending?','Which criteria can I compare before spending impulsively?'],
+ ['What should I verify before beginning a new project?','What should guide a change in my priorities?'],
+ ['What could I change in a repeated habit?','How can I care for my feelings today?'],
+ ['How could I communicate to reduce misunderstanding?','What limit matters when a relationship feels demanding?'],
+ ['How could we coordinate responsibilities in the family?','What support could I request or share?'],
+ ['What is a manageable routine today?','How can I protect time to rest?'],
+ ['What do I need for a small first step?','Which practical condition should I verify for a new plan?'],
+ ['Which criteria help me compare two options?','What should I check before deciding whether to wait?'],
+ ['How can I plan timing and safety for this journey?','What alternative can I prepare if plans change?'],
+ ['What do I need before beginning study?','Which repeated learning mistake could I reduce?'],
+ ['How could I begin a draft?','What expression matters beyond external judgment?']
+];
+function examples(){const i=THEMES.indexOf(state.theme),l=state.locale;return l==='ko'?examplesKO[i]:l==='en'?examplesEN[i]:[reflectionQuestion[l](topicActions[l][i],themelabel()),reflectionQuestion[l](themelabel(),t()[15])]}
+const questionMarkup=()=>{
+ const c=cp(),ex=examples();return `<div class="question-block"><label for="reading-question">${esc(c[5])}</label><textarea id="reading-question" maxlength="180" rows="2" ${busy()||state.chosen.length?'disabled':''} placeholder="${esc(c[6])}">${esc(state.question)}</textarea><div class="question-footer"><p>${esc(c[8])}</p><button id="question-examples" type="button" ${busy()||state.chosen.length?'disabled':''} aria-expanded="${showExamples}">${esc(c[7])} ${showExamples?'−':'+'}</button></div>${showExamples?'<div class="question-examples-list">'+ex.map((x,i)=>'<button type="button" data-example="'+i+'">'+esc(x)+'</button>').join('')+'</div>':''}</div>`
+};
+function cardHTML(card,i){
+ const opened=state.chosen.length>0||flipping,selected=picked.includes(i),pos=countFor(state.mode)===3&&(opened||selected)?positions(state.locale,state.mode)[opened?i:picked.indexOf(i)]:'';
+ return `<button type="button" class="deck-card ${selected?'selected':''} ${opened?'is-open':''}" data-index="${i}" ${opened||busy()||phase!=='ready'?'disabled':''} aria-pressed="${selected||opened}" aria-label="${esc(opened?name(card.id)+' '+(card.reversed?old().reversed:old().upright):old().closed+' '+(i+1))}"><span class="card-inner"><span class="back-face" aria-hidden="true"><img src="/deck-v2/back.webp" alt=""></span><span class="front-face">${opened?'<img'+artAttrs(card)+' alt="'+esc(name(card.id))+'" src="'+image(card.id)+'" data-orientation="'+(card.reversed?'reversed':'upright')+'">':''}</span></span>${pos?'<span class="position">'+esc(pos)+'</span>':''}</button>`
+}
+function resultHTML(){
+ if(!state.chosen.length||flipping)return '';const c=cp(),u=t(),o=old(),r=reading(state),fav=saves().some(x=>signature(x)===signature(state)&&x.favorite);
+ return `<section class="results" id="results" aria-live="polite"><div class="result-top"><div><p class="eyebrow">${esc(state.date)} · ${esc(modeLabel(state.mode))}</p><h2 tabindex="-1">${esc(o.message)}</h2></div><span class="topic-badge">${esc(themelabel())}</span></div>${state.question?'<div class="private-question"><b>'+esc(c[5])+'</b><p>'+esc(state.question)+'</p><small>'+esc(c[8])+'</small></div>':''}<div class="deep-cards">${r.cards.map(a=>`<article class="result-card"><div class="result-art"><img${artAttrs(a)} src="${image(a.id)}" alt="${esc(a.name)}" data-orientation="${a.reversed?'reversed':'upright'}"></div><div class="result-copy"><p class="eyebrow">${esc(a.position)} · ${esc(a.reversed?o.reversed:o.upright)}</p><h3>${esc(a.name)}</h3>${a.symbol?'<p class="symbols"><b>'+esc(u[13])+'</b><br>'+esc(a.symbol)+'</p>':''}<p class="interpretation"><b>${esc(u[14])}</b><br>${esc(a.interpretation)}</p><p><b>${esc(c[10])}</b><br>${esc(a.context)}</p><p><b>${esc(c[11])}</b><br>${esc(a.possibility)}</p><p class="caution-copy"><b>${esc(c[12])}</b><br>${esc(a.caution)}</p></div></article>`).join('')}</div><section class="synthesis"><p class="eyebrow">SYNTHESIS</p><h3>${esc(c[13])}</h3><p>${esc(r.main)}</p>${r.pairs.length?'<div class="pair-list"><h4>'+esc(c[14])+'</h4>'+r.pairs.map(p=>'<article><p class="eyebrow">'+esc(p.label)+'</p><h5>'+esc(p.name)+'</h5><p>'+esc(p.text)+'</p></article>').join('')+'</div>':''}</section><section class="practical"><p class="eyebrow">PRACTICE JOURNAL</p><h3>${esc(c[15])} · ${esc(themelabel())}</h3><div class="practice-grid"><article><h4>${esc(c[16])}</h4><p>${esc(r.practice.first)}</p></article><article><h4>${esc(c[17])}</h4><p>${esc(r.practice.avoid)}</p></article></div><article class="practice-steps"><h4>${esc(c[18])}</h4><ol>${r.practice.steps.map(s=>'<li>'+esc(s)+'</li>').join('')}</ol></article><article><h4>${esc(c[19])}</h4><p>${esc(r.practice.reflection)}</p></article><article><h4>${esc(c[20])}</h4><p>${esc(r.practice.review)}</p></article><label for="practice-journal" class="journal-label">${esc(c[35])}</label><textarea id="practice-journal" rows="2" maxlength="500" placeholder="${esc(c[19])}">${esc(state.journal||'')}</textarea></section><div class="result-actions"><button id="save-reading">${esc(u[9])}</button><button id="favorite-reading" aria-pressed="${fav}">${fav?'★':'☆'} ${esc(c[fav?22:21])}</button><button id="share-reading" class="gold">${esc(o.share)} ↗</button><button id="download-reading">${esc(c[26])}</button><button id="return-tomorrow">${esc(c[25])}</button><button id="new-reading">${esc(o.again)}</button></div><p class="notice">${esc(u[20])}</p><p class="notice">${esc(u[21])} ${esc(c[36])}</p><p id="save-status" role="status"></p></section>`
+}
+function savedHTML(){
+ const rows=saves(),u=t(),c=cp(),same=state.chosen.length?signature(state):null;const order=rows.map((s,i)=>({s,i})).sort((a,b)=>Number(b.s.favorite)-Number(a.s.favorite)||a.i-b.i);
+ const comparisons=state.chosen.length?rows.map((s,i)=>({s,i})).filter(x=>signature(x.s)!==same):[];
+ const selected=comparisons.find(x=>x.i===compareIndex),current=state.chosen.length?reading(state):null;
+ const tomorrow=read(returnKey,'');
+ return `<section class="saved" id="saved"><div class="section-heading"><h2>${esc(u[10])}</h2><button id="clear-records" ${rows.length&&!busy()?'':'disabled'}>${esc(u[12])}</button></div>${tomorrow?'<p class="return-note">✦ '+esc(c[25])+' · '+esc(tomorrow)+'</p>':''}${rows.length?'<div class="saved-list">'+order.map(({s,i})=>'<article class="saved-entry"><button data-saved="'+i+'" class="saved-row" '+(busy()?'disabled':'')+'><span>'+esc(s.date)+' · '+esc(modeLabel(s.mode))+' · '+esc(themelabel(s))+'</span><strong>'+s.chosen.map(c=>esc(name(c.id))).join(' · ')+'</strong><span>↗</span></button><button type="button" class="favorite-entry" data-favorite="'+i+'" aria-pressed="'+s.favorite+'" aria-label="'+esc(c[s.favorite?22:21])+'" '+(busy()?'disabled':'')+'>'+ (s.favorite?'★':'☆')+'</button></article>').join('')+'</div>':'<p class="notice">'+esc(u[18])+'</p>'}${comparisons.length?'<div class="compare-block"><h3>'+esc(c[23])+'</h3><label for="compare-select">'+esc(c[24])+'</label><select id="compare-select"><option value="">—</option>'+comparisons.map(({s,i})=>'<option value="'+i+'" '+(compareIndex===i?'selected':'')+'>'+esc(s.date)+' · '+esc(themelabel(s))+' · '+esc(s.chosen.map(a=>name(a.id)).join(' / '))+'</option>').join('')+'</select>'+ (selected?'<div class="compare-grid"><article><h4>'+esc(c[31])+'</h4><p>'+esc(reading(selected.s).main)+'</p><p>'+esc(reading(selected.s).practice.first)+'</p></article><article><h4>'+esc(c[32])+'</h4><p>'+esc(current.main)+'</p><p>'+esc(current.practice.first)+'</p></article></div><p class="notice">'+esc(c[33])+'</p>':'')+'</div>':''}</section>`
+}
+function ritualHTML(deck){
+ const c=cp(),mode=state.mode,shown=phase==='film'?'<div class="ritual-film-wrap"><video id="ritual-film" src="/ritual/ritual.mp4" poster="/ritual/poster.webp" muted playsinline preload="auto"></video><span class="film-credit">Pexels · Mikhail Nilov</span></div>':phase==='ready'?'':'<div class="ritual-poster" aria-hidden="true"></div>';
+ let control=phase==='error'?'<p role="alert">'+esc(c[27])+'</p><div class="fallback-actions"><button id="retry-ritual">'+esc(c[28])+'</button><button id="static-ritual">'+esc(c[29])+'</button></div>':phase==='reduced'?'<p role="status">'+esc(c[30])+'</p><button id="static-ritual">'+esc(c[29])+'</button>':phase==='pending'?'<button id="start-ritual" class="gold">'+esc(c[9])+' ▶</button>':phase==='film'?'<p role="status">'+esc(c[9])+' …</p>':'<p role="status">'+esc(old().pick)+'</p>';
+ return `<div class="ritual-stage" ${state.chosen.length&&!flipping?'hidden':''} data-phase="${flipping?'flip':phase}">${shown}<div class="deck-v2 ${countFor(mode)===3?'three':''} ${state.chosen.length?'opened':''} ${flipping?'flipping':''}">${deck.map(cardHTML).join('')}</div><div class="ritual-info" id="ritual-status">${control}</div></div>`
+}
+function render({focusResult=false}={}){
+ const u=t(),o=old(),c=cp(),l=state.locale,loc=D.w.find(x=>x.code===l),max=countFor(state.mode);document.documentElement.lang=loc.tag;document.documentElement.dir=['ar','ur'].includes(l)?'rtl':'ltr';try{localStorage.setItem(langKey,l)}catch{}
+ const deck=state.chosen.length?state.chosen:deal(state.date,state.mode,state.theme,state.seed,state.deck).slice(0,max===3?7:5);
+ root.innerHTML=`<div class="arcana"><header class="topbar"><a class="brand" href="#top"><span aria-hidden="true">✦</span> ARCANA DAY</a><nav aria-label="Arcana Day"><a href="#reading">${esc(o.nav1)}</a><a href="#saved">${esc(u[10])}</a><a href="#story">${esc(o.nav3)}</a></nav><label class="language"><select aria-label="Language" id="locale" ${busy()?'disabled':''}>${D.w.map(x=>'<option value="'+x.code+'" '+(x.code===l?'selected':'')+'>'+esc(x.label)+'</option>').join('')}</select></label></header><main><section class="hero-v2" id="top"><div class="hero-copy"><p class="eyebrow">ARCANA DAY · ${esc(state.date)}</p><h1>${esc(o.title)}<br><em>${esc(o.em)}</em></h1><p>${esc(o.desc)}</p><a class="gold hero-cta" href="#reading">${esc(o.cta)} <span>↓</span></a><div class="proof">✦ ${esc(o.free)} · ${esc(o.private)}</div></div><div class="hero-visual" aria-hidden="true"><img src="/deck-v2/back.webp" class="hero-left" alt=""><img src="/deck-v2/back.webp" class="hero-middle" alt=""><img src="/deck-v2/back.webp" class="hero-right" alt=""></div></section><section id="reading" class="reading-v2"><header><p class="eyebrow">01 / ARCANA RITUAL</p><h2>${esc(o.reading)}</h2><p>${esc(u[21])}</p></header><fieldset class="topic-grid"><legend>${esc(c[0])}</legend>${THEMES.map((x,i)=>'<button type="button" data-topic="'+x+'" aria-pressed="'+(state.theme===x)+'" '+(state.theme===x?'class="active"':'')+' '+(busy()?'disabled':'')+'>'+esc(D.re[l][i])+'</button>').join('')}</fieldset><div class="modes" role="group" aria-label="${esc(o.reading)}">${MODES.map((m,i)=>'<button type="button" data-mode="'+m+'" aria-pressed="'+(m===state.mode)+'" '+(m===state.mode?'class="active"':'')+' '+(busy()?'disabled':'')+'><span>0'+(i+1)+'</span>'+esc(modeLabel(m))+'</button>').join('')}</div>${questionMarkup()}<div class="deck-heading" ${state.chosen.length&&!flipping?'hidden':''}><div><h3>${esc(max===3?modeLabel(state.mode):o.pick)}</h3><p>${esc(o.hint)}</p></div><button id="shuffle" ${busy()?'disabled':''}>${esc(u[6])} ↻</button></div>${ritualHTML(deck)}${!state.chosen.length?'<div class="selection-bar"><span role="status">'+picked.length+' / '+max+'</span><button id="reveal" class="gold" '+(picked.length===max&&phase==='ready'&&!flipping?'':'disabled')+'>'+esc(u[8])+' ✦</button></div>':''}${resultHTML()}</section>${savedHTML()}<section id="story" class="story-v2"><div><p class="eyebrow">02 / ARCANA JOURNAL</p><h2>${esc(o.story)}</h2><p>${esc(o.storyDesc)}</p><p>${esc(u[21])}</p></div><img src="/tarot-spread.png" alt="Arcana Day" onerror="this.onerror=null;this.src='/ritual/poster.webp'"></section><section id="guide" class="steps-v2"><h2>${esc(o.nav3)}</h2>${[o.step1,o.step2,o.step3].map((x,i)=>'<article><b>0'+(i+1)+'</b><p>'+esc(x)+'</p></article>').join('')}</section></main><footer><a class="brand" href="#top">✦ ARCANA DAY</a><p>${esc(o.footer)}</p><div><a href="/about/">About</a><a href="/editorial-policy/">Editorial</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a></div><small>© 2026 ISEA GROUP. All rights reserved.</small></footer></div>`;
+ if(hub){root.querySelector('main').append(hub);hub.hidden=l!=='ko';if(l!=='ko'){const p=document.createElement('p');p.className='guide-link';p.innerHTML='<a href="/guide/major-arcana-meanings/">'+esc(c[13])+' · 한국어 ↗</a>';root.querySelector('#guide').append(p)}}
+ wireCardArt(root);bind();if(focusResult)focus('#results h2')
+}
+function updateQuestion(value){state.question=cleanQuestion(value);Object.assign(state,questionProfile({...state,intent:'general',aspect:'general',detail:'general'}))}
+function reset({mode=state.mode,theme=state.theme,redraw=false,keepQuestion=true}={}){
+ if(busy())return;activeVideo?.pause();++animation;state={...state,mode,theme,date:day(),seed:mode==='daily'&&!redraw?'daily':seed(),deck:'full',chosen:[],question:keepQuestion?state.question:'',intent:keepQuestion?state.intent:'general',aspect:keepQuestion?state.aspect:'general',detail:keepQuestion?state.detail:'general',journal:'',favorite:false};
+ picked=[];phase='pending';flipping=false;compareIndex=null;showExamples=false;sync();render()
+}
+function finishRitual(token){if(token!==animation||phase!=='film')return;++animation;activeVideo?.pause();activeVideo=null;phase='ready';render();focus('.deck-card:not(:disabled)')}
+function failRitual(token){if(token!==animation||phase!=='film')return;++animation;activeVideo?.pause();activeVideo=null;phase='error';render();focus('#retry-ritual')}
+function startRitual(redraw=false){
+ if(busy()||state.chosen.length)return;
+ if(redraw){state={...state,date:day(),seed:seed(),chosen:[],deck:'full'};picked=[];sync()}
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){phase='reduced';render();focus('#static-ritual');return}
+ phase='film';const token=++animation;render();const v=activeVideo=root.querySelector('#ritual-film');if(!v){failRitual(token);return}
+ v.muted=true;v.defaultMuted=true;v.onended=()=>finishRitual(token);v.onerror=()=>failRitual(token);Promise.resolve(v.play()).catch(()=>failRitual(token));
+ let lastTime=0,stalled=0;const timer=setInterval(()=>{if(token!==animation||phase!=='film'){clearInterval(timer);return}
+  if(v.currentTime>lastTime+.05){lastTime=v.currentTime;stalled=0}else stalled++;
+  if(stalled>=10){clearInterval(timer);failRitual(token)}
+ },1000)
+}
+function persist(favorite){
+ const all=saves(),prior=all.find(x=>signature(x)===signature(state)),val={...state,chosen:state.chosen.map(c=>({...c})),favorite:typeof favorite==='boolean'?favorite:!!prior?.favorite};
+ const next=[val,...all.filter(x=>signature(x)!==signature(val))].slice(0,Math.max(100,all.length+1));if(!write(saveKey,next))return false;state.favorite=val.favorite;return true
+}
+async function resultImage(){
+ const canvas=document.createElement('canvas'),r=reading(state),n=state.chosen.length;canvas.width=1080;canvas.height=n===3?1060:990;const ctx=canvas.getContext('2d');
+ const grad=ctx.createLinearGradient(0,0,1080,canvas.height);grad.addColorStop(0,'#241620');grad.addColorStop(1,'#0d0b12');ctx.fillStyle=grad;ctx.fillRect(0,0,1080,canvas.height);ctx.strokeStyle='#d3ac65';ctx.lineWidth=3;ctx.strokeRect(30,30,1020,canvas.height-60);
+ ctx.textAlign='center';ctx.fillStyle='#e9c478';ctx.font='bold 32px sans-serif';ctx.fillText('✦ ARCANA DAY',540,100);
+ ctx.font='24px sans-serif';ctx.fillStyle='#f6e9ce';ctx.fillText(state.date+' · '+themelabel(),540,153,930);
+ const w=n===3?250:370,h=w*1.5,y=190,gap=38,x0=(1080-(n*w+(n-1)*gap))/2;
+ const load=id=>new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>{const f=new Image();f.onload=()=>resolve(f);f.onerror=reject;f.src='/deck-v2/fallback/'+String(id).padStart(2,'0')+'.jpg'};i.src=image(id)});
+ for(let i=0;i<n;i++){const a=r.cards[i],im=await load(a.id),x=x0+i*(w+gap);ctx.drawImage(im,x,y,w,h);ctx.fillStyle='#f7e9d0';ctx.font='bold 23px sans-serif';ctx.fillText(a.name,x+w/2,y+h+43,w+25);ctx.font='18px sans-serif';ctx.fillText(a.reversed?old().reversed:old().upright,x+w/2,y+h+73,w+25)}
+ ctx.fillStyle='#d5b57f';ctx.font='20px sans-serif';ctx.fillText(t()[21],540,canvas.height-92,940);ctx.fillText('arcana-day.pages.dev',540,canvas.height-55,940);
+ return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('image unavailable')),'image/png'))
+}
+function downloadBlob(blob){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='arcana-day-'+state.date+'.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+function bind(){
+ root.querySelector('#locale').onchange=e=>{if(busy())return;state.locale=e.target.value;sync();render();focus('#locale')};
+ root.querySelectorAll('[data-topic]').forEach(b=>b.onclick=()=>{if(!busy()&&state.theme!==b.dataset.topic){reset({theme:b.dataset.topic});focus('[data-topic="'+state.theme+'"]')}});
+ root.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{if(!busy()&&state.mode!==b.dataset.mode){reset({mode:b.dataset.mode});focus('[data-mode="'+state.mode+'"]')}});
+ const q=root.querySelector('#reading-question');if(q){q.oninput=e=>updateQuestion(e.target.value);q.onchange=()=>{}}
+ const examplesButton=root.querySelector('#question-examples');if(examplesButton)examplesButton.onclick=()=>{if(!busy()&&!state.chosen.length){showExamples=!showExamples;render();focus('#question-examples')}};
+ root.querySelectorAll('[data-example]').forEach(b=>b.onclick=()=>{if(state.chosen.length)return;updateQuestion(examples()[Number(b.dataset.example)]);showExamples=false;render();focus('#reading-question')});
+ const journal=root.querySelector('#practice-journal');if(journal)journal.oninput=e=>state.journal=String(e.target.value).slice(0,500);
+ const start=root.querySelector('#start-ritual');if(start)start.onclick=()=>startRitual();
+ const retry=root.querySelector('#retry-ritual');if(retry)retry.onclick=()=>startRitual();
+ const staticButton=root.querySelector('#static-ritual');if(staticButton)staticButton.onclick=()=>{if(phase==='error'||phase==='reduced'){phase='ready';render();focus('.deck-card:not(:disabled)')}};
+ root.querySelector('#shuffle').onclick=()=>{if(!busy())startRitual(true)};
+ root.querySelectorAll('.deck-card:not(:disabled)').forEach(b=>b.onclick=()=>{if(phase!=='ready'||flipping)return;let i=Number(b.dataset.index),max=countFor(state.mode);if(picked.includes(i))picked=picked.filter(x=>x!==i);else if(picked.length===max){if(max===1)picked=[i];else return}else picked.push(i);render();focus('[data-index="'+i+'"]')});
+ const reveal=root.querySelector('#reveal');if(reveal)reveal.onclick=()=>{if(phase!=='ready'||flipping||picked.length!==countFor(state.mode))return;const deck=deal(state.date,state.mode,state.theme,state.seed,state.deck);state.chosen=picked.map(i=>deck[i]);flipping=true;sync();render();const token=++animation;setTimeout(()=>{if(token!==animation)return;flipping=false;render({focusResult:true});root.querySelector('#results')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'})},matchMedia('(prefers-reduced-motion: reduce)').matches?0:600)};
+ const save=root.querySelector('#save-reading');if(save)save.onclick=()=>{if(persist()){render();focus('#save-reading');setStatus(t()[11])}else setStatus('Storage unavailable')};
+ const fav=root.querySelector('#favorite-reading');if(fav)fav.onclick=()=>{const oldFav=saves().some(x=>signature(x)===signature(state)&&x.favorite);if(persist(!oldFav)){render();focus('#favorite-reading');setStatus(cp()[oldFav?22:21])}};
+ const share=root.querySelector('#share-reading');if(share)share.onclick=()=>{const url=urlFor(state,location.href),text=state.chosen.map(c=>name(c.id)+' · '+meaning(c).text).join('\n');window.arcanaShare({title:'Arcana Day',text,url},old().share,old().copied,state.locale)};
+ const download=root.querySelector('#download-reading');if(download)download.onclick=async()=>{download.disabled=true;try{const b=await resultImage();downloadBlob(b);const file=new File([b],'arcana-day-'+state.date+'.png',{type:'image/png'});if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:'Arcana Day'})}catch{}}setStatus(cp()[26])}catch{setStatus(t()[21])}finally{download.disabled=false}};
+ const tomorrow=root.querySelector('#return-tomorrow');if(tomorrow)tomorrow.onclick=()=>{if(persist()&&write(returnKey,nextDay())){render();focus('#return-tomorrow');setStatus(cp()[25]+' · '+nextDay())}else setStatus('Storage unavailable')};
+ const fresh=root.querySelector('#new-reading');if(fresh)fresh.onclick=()=>{reset({redraw:true,keepQuestion:false});root.querySelector('#reading')?.scrollIntoView()};
+ root.querySelector('#clear-records').onclick=()=>{if(!busy()&&confirm(t()[12]+'?')&&write(saveKey,[])){compareIndex=null;render()}};
+ root.querySelectorAll('[data-saved]').forEach(b=>b.onclick=()=>{if(busy())return;const s=saves()[Number(b.dataset.saved)];if(!s)return;state={...s,locale:state.locale};phase='ready';picked=[];compareIndex=null;sync();render({focusResult:true});root.querySelector('#results')?.scrollIntoView()});
+ root.querySelectorAll('[data-favorite]').forEach(b=>b.onclick=()=>{if(busy())return;const rows=saves(),i=Number(b.dataset.favorite);if(rows[i]){rows[i].favorite=!rows[i].favorite;if(write(saveKey,rows)){render();focus('[data-favorite="'+i+'"]')}}});
+ const compare=root.querySelector('#compare-select');if(compare)compare.onchange=e=>{compareIndex=e.target.value===''?null:Number(e.target.value);render();focus('#compare-select')}
+}
+render();
+root.addEventListener('dragstart',e=>{if(e.target instanceof HTMLImageElement)e.preventDefault()});
+root.addEventListener('contextmenu',e=>{if(e.target instanceof Element&&!e.target.closest('a,button,input,select,textarea,[contenteditable]'))e.preventDefault()});

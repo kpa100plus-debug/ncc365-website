@@ -1,0 +1,131 @@
+{
+  "baselineSha256": "5bd226b246791a3257ba534432f4072af2d951ad8487b9b33a95d75cc070ca81",
+  "files": [
+    {
+      "path": "arcana-locales-v2.json",
+      "bytes": 76040,
+      "sha256": "add31320bb369a6ed3ef2c3295a24b721ba308547372088d23d9c10bd7ef21b0",
+      "previousSha256": "f7805d22680673a4e90490a15bc6f86ba700a30d9bac645f9fe0b4bc511f8bcc"
+    },
+    {
+      "path": "deck-v2/app.mjs",
+      "bytes": 26687,
+      "sha256": "31cb853be6eaaa0889bb74d22fda7edc170c669b083de3c778d0edf0eee8e33b",
+      "previousSha256": "8ea5ace23d89f0866e6baf461e72d69291c5a6b2baa82710a00add13503de656"
+    },
+    {
+      "path": "deck-v2/deep-card-context.mjs",
+      "bytes": 24253,
+      "sha256": "93d047cc9a67af613a43926be4d4fd9884581fcefe191f27edf4624a5ea3cefc",
+      "previousSha256": null
+    },
+    {
+      "path": "deck-v2/deep-copy.mjs",
+      "bytes": 24879,
+      "sha256": "3d8c48fffd2913510f2d09d0b4d33658311999a9da7b306c6c16a2d4c81cb17a",
+      "previousSha256": null
+    },
+    {
+      "path": "deck-v2/deep-reading.mjs",
+      "bytes": 22604,
+      "sha256": "8414821d92b3ba71fcc1363d09ed08e9c6020dca1d7b465e1b338b3751b804a6",
+      "previousSha256": null
+    },
+    {
+      "path": "deck-v2/engine-deep.mjs",
+      "bytes": 9741,
+      "sha256": "b622d9b1d30dccebee0adaaf350e00b7f4845828044896a2e09408fa1b3cb404",
+      "previousSha256": null
+    },
+    {
+      "path": "deck-v2/premium.css",
+      "bytes": 22933,
+      "sha256": "1d1fbf31f6b25a61d2e6b1fd6302100dfe26c18e7281c5eeea343f049d0da33a",
+      "previousSha256": "edd5ddcbf10b9202cd3515513ff13d9a55507010838a994553a58ec513b8ab3f"
+    },
+    {
+      "path": "deck-v2/profile-copy.mjs",
+      "bytes": 20319,
+      "sha256": "c011142e1a47320d702e6063aed58b4aaa0397735cb0411b5ae18b45b1a197f6",
+      "previousSha256": null
+    },
+    {
+      "path": "deck-v2/symbol-locales.mjs",
+      "bytes": 13052,
+      "sha256": "6e45cce380240915c02235c86d91e31a2e98708c53d3044b2671ed8a9984d130",
+      "previousSha256": null
+    },
+    {
+      "path": "guide/better-tarot-questions/index.html",
+      "bytes": 6004,
+      "sha256": "4a24befe4d27a5017a91c190fdc914a22b232b270623148d4944e6dc7e8aee20",
+      "previousSha256": "71ac63447f865a34925968938f801ba5b557773ac8873e35262a3a582b4cc0c6"
+    },
+    {
+      "path": "guide/ethical-tarot/index.html",
+      "bytes": 6069,
+      "sha256": "d274a56030b494adad6e52c24359bf52cf185b92d5939fa8ffd965c52a265fad",
+      "previousSha256": "b760a92089a7eea7a08e396a3c135dd3e617f4744db7a80adb2555d0f2175737"
+    },
+    {
+      "path": "guide/major-arcana-meanings/index.html",
+      "bytes": 5827,
+      "sha256": "b64d7169dfdd3ee747f0bfac25cfc72300096aded91e95f8f4c4d497a25f59a7",
+      "previousSha256": "9cc7432ea5676cd6b4a99e7a03e4508acd9c72b09273444df67771e8f0b7e579"
+    },
+    {
+      "path": "guide/one-card-reading/index.html",
+      "bytes": 5944,
+      "sha256": "7ae8911d6272e706de90bb2aef1aad6a881d6383dc95ec14973dd3f690e60367",
+      "previousSha256": "1b32ea9b2ef4fc1a814a06e47427299fda516c3d14eb894db766242bdd518162"
+    },
+    {
+      "path": "guide/relationship-reflection/index.html",
+      "bytes": 5964,
+      "sha256": "e06545aefe0f280124198d0f2aa04801f8037ec9cbde00a8bebf469db1bb33bd",
+      "previousSha256": "69dfdb1685bade6da8fdab2ba588f67e976bd51e1cdad532e98d8368f0b06884"
+    },
+    {
+      "path": "guide/symbols-colors-numbers/index.html",
+      "bytes": 5958,
+      "sha256": "543054bcdaedb044c87a921a50e7d8db62dcc5b20b9c56b2131c465c6a8d432a",
+      "previousSha256": "7ada6fb78747ad40591b14ba1d558d7f9d7d8bbc6d92e6981393011880b76300"
+    },
+    {
+      "path": "guide/tarot-basics/index.html",
+      "bytes": 3406,
+      "sha256": "3148cbd8b6e5d4fb61f837c0bf56ea9868c6156c953f04d3e61486f7098055bb",
+      "previousSha256": "d07202a18a3ec51684f9f50baaa1394c63a5ff1e57cd56179a75d1316aa2e43e"
+    },
+    {
+      "path": "guide/tarot-myths/index.html",
+      "bytes": 6158,
+      "sha256": "40526259aa8f97960b223fb3909ab9a3a82e6fe721b2be81f023b476e3fad426",
+      "previousSha256": "836918750ab9a3a180017b0fa593e40b8fec944c49e8b8877e3be1bc226552ba"
+    },
+    {
+      "path": "guide/three-card-spread/index.html",
+      "bytes": 6002,
+      "sha256": "fd5d3caea9f9ff819d72d78a5a64112fe3a0dad0dd6b9c8b00b4731a3fa4f31e",
+      "previousSha256": "95c96cd4d12ca624374fa74bb174f669eb8da2f8ce5222f1cd25c10f7fd13522"
+    },
+    {
+      "path": "guide/work-decision-reading/index.html",
+      "bytes": 5808,
+      "sha256": "9629151b0ad8c17de346e90a3d2d11e252c0fefd36cac492bb00f262c3165445",
+      "previousSha256": "a97ecbc8037f02fe90e77ab99fdc559dd7e4f415f287800f2805880cdcdf974f"
+    },
+    {
+      "path": "index.html",
+      "bytes": 6093,
+      "sha256": "c452623974c5b676afe54a84e838f6161e2c0d7246015fc64e73a9aa71f00ef1",
+      "previousSha256": "18804f364d3acbccb1c02e524f71150c08153620e7cc516a6038f3161966c855"
+    },
+    {
+      "path": "ritual/ritual.css",
+      "bytes": 6734,
+      "sha256": "fb53a3cdc54253115715eeee35f70bc772e9c9ab7b844dcabcefac7c9de290a7",
+      "previousSha256": "58a33a8872093cf13b9bb6aa05afa870792a3d611c1c6e801582371270fced69"
+    }
+  ]
+}
