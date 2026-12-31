@@ -226,3 +226,9 @@ html[lang^="ko"] .hero-copy .copy-line,html[lang^="ko"] .reading-intro .copy-lin
 @font-face{font-family:ArcanaKR;src:url('/deck-v2/fonts/reader-font.woff') format('woff');font-weight:100 900;font-display:swap;unicode-range:U+B428,U+B730,U+B80C,U+B871,U+BCA8,U+C12C,U+C154,U+C5D8,U+C625,U+C724,U+CD1B,U+D138,U+D14C,U+D540}
 
 .reader-description{text-wrap:balance}.reader-description .copy-line{display:block;word-break:keep-all;overflow-wrap:normal}
+
+.reader-shop h2{text-wrap:balance}
+
+@font-face{font-family:ArcanaJP;src:url('/deck-v2/fonts/master-ja.woff') format('woff');font-weight:100 900;font-display:swap;unicode-range:U+30D0,U+30E5,U+30E9,U+30EC,U+30ED,U+54E1,U+5C4B,U+67B6,U+683C,U+7D30,U+7E4A,U+8AC7,U+8C4A}
+
+@font-face{font-family:ArcanaSC;src:url('/deck-v2/fonts/master-zh.woff') format('woff');font-weight:100 900;font-display:swap;unicode-range:U+4E30,U+4E9B,U+5339,U+5C1A,U+6001,U+6311,U+6570,U+6784,U+683C,U+6B64,U+7D22,U+7EC6,U+817B,U+865A,U+9891}

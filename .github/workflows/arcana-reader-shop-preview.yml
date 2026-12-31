@@ -41,7 +41,8 @@ jobs:
            (d/'reader-shop'/f.name).write_bytes(b)
           for name in ['app.mjs','premium.css','reader-shop.mjs']:
            shutil.copyfile(p/'src'/name,d/'deck-v2'/name)
-          shutil.copyfile(p/'src'/'reader-font.woff',d/'deck-v2'/'fonts'/'reader-font.woff')
+          for name in ['reader-font.woff','master-ja.woff','master-zh.woff']:
+           shutil.copyfile(p/'src'/name,d/'deck-v2'/'fonts'/name)
           shutil.copyfile(p/'src'/'index.html',d/'index.html')
           assert 'noindex,nofollow,noarchive' in (d/'index.html').read_text()
           assert 'src="/ritual/ritual.mp4"' not in (d/'deck-v2'/'app.mjs').read_text()
