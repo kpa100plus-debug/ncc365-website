@@ -103,6 +103,37 @@ const rel={
  '4,5':['바뀐 상황에서 무리한 복구보다 회복에 필요한 자원을 먼저 마련하세요.','Secure recovery resources before attempting a forced return to the old state.']
 };
 function pairRelation(a,b,l){return rel[a.dim[0]+','+b.dim[0]]?.[l==='ko'?0:l==='en'?1:-1]||''}
+// A pair has one connective instruction, not two repeated card prompts.
+// Each localized sentence explicitly names its ordered meanings and roles.
+// Different dimension transitions choose a second-stage action, independent of orientation.
+const pairGuidance={
+ ja:'「{a}」から「{b}」へ続く流れでは、共通する行動を見つけ、無理のない範囲で試してください。|「{a}」で確認した条件を、「{b}」の新しい役割につなげてください。|「{a}」と「{b}」が求めることの違いを整理し、どちらを先に確かめるか決めてください。|「{a}」から「{b}」へ進む前に、実際の制約と中止する基準を確認してください。',
+ zh:'从“{a}”到“{b}”，找出共同的方向，并在可承受范围内尝试。|先确认“{a}”所提示的条件，再连接“{b}”的新作用。|理清“{a}”和“{b}”之间不同的要求，确定先核查哪一项。|从“{a}”走向“{b}”之前，先确认实际限制和停止的标准。',
+ es:'De «{a}» a «{b}», identifica la dirección compartida y pruébala en un ámbito manejable.|Comprueba las condiciones señaladas por «{a}» antes de incorporar la función de «{b}».|Distingue lo que requieren «{a}» y «{b}» y decide qué verificar primero.|Antes de pasar de «{a}» a «{b}», comprueba las limitaciones reales y un criterio de parada.',
+ fr:'De « {a} » à « {b} », repérez leur direction commune et essayez-la à une échelle raisonnable.|Vérifiez les conditions signalées par « {a} » avant d’intégrer le rôle de « {b} ».|Distinguez les exigences de « {a} » et « {b} », puis déterminez laquelle vérifier en premier.|Avant de passer de « {a} » à « {b} », vérifiez les contraintes réelles et un critère d’arrêt.',
+ de:'Von „{a}“ zu „{b}“: Erkenne die gemeinsame Richtung und erprobe sie in einem machbaren Rahmen.|Prüfe die Bedingungen von „{a}“, bevor du die ergänzende Rolle von „{b}“ einbeziehst.|Unterscheide die Anforderungen von „{a}“ und „{b}“ und entscheide, was zuerst zu prüfen ist.|Prüfe reale Grenzen und ein Abbruchkriterium, bevor du von „{a}“ zu „{b}“ übergehst.',
+ pt:'De «{a}» a «{b}», identifique a direção comum e teste-a num âmbito viável.|Verifique as condições indicadas por «{a}» antes de incorporar a função de «{b}».|Distinga o que «{a}» e «{b}» exigem e decida o que verificar primeiro.|Antes de passar de «{a}» a «{b}», verifique os limites reais e um critério de interrupção.',
+ id:'Dari “{a}” menuju “{b}”, temukan arah yang sama dan uji dalam lingkup yang sanggup dijalani.|Periksa syarat dari “{a}” sebelum menghubungkannya dengan peran baru “{b}”.|Bedakan tuntutan “{a}” dan “{b}”, lalu tentukan yang perlu diperiksa lebih dahulu.|Sebelum beralih dari “{a}” ke “{b}”, periksa batas nyata dan kriteria untuk berhenti.',
+ ms:'Daripada “{a}” kepada “{b}”, kenal pasti arah bersama dan uji dalam skop yang mampu ditangani.|Semak syarat daripada “{a}” sebelum menghubungkannya dengan peranan baharu “{b}”.|Bezakan tuntutan “{a}” dan “{b}”, kemudian tentukan yang perlu disemak dahulu.|Sebelum beralih daripada “{a}” kepada “{b}”, semak had sebenar dan kriteria untuk berhenti.',
+ hi:'“{a}” से “{b}” की ओर बढ़ते हुए साझा दिशा खोजें और उसे सीमित दायरे में आज़माएँ।|“{b}” की नई भूमिका जोड़ने से पहले “{a}” में बताई गई स्थितियाँ जाँचें।|“{a}” और “{b}” की अलग माँगें समझें और तय करें कि पहले क्या जाँचना है।|“{a}” से “{b}” की ओर बढ़ने से पहले वास्तविक सीमाएँ और रुकने का मापदंड तय करें।',
+ th:'จาก “{a}” ไปสู่ “{b}” ให้หาแนวทางร่วมกันและทดลองในขอบเขตที่รับไหว|ตรวจสอบเงื่อนไขที่ “{a}” ชี้ให้เห็นก่อนเชื่อมโยงกับบทบาทใหม่ของ “{b}”|แยกข้อเรียกร้องของ “{a}” และ “{b}” แล้วตัดสินใจว่าจะตรวจสอบสิ่งใดก่อน|ก่อนเปลี่ยนจาก “{a}” ไปสู่ “{b}” ให้ตรวจสอบข้อจำกัดจริงและเกณฑ์การหยุด',
+ vi:'Từ “{a}” đến “{b}”, hãy tìm hướng chung và thử trong phạm vi có thể kiểm soát.|Hãy kiểm tra các điều kiện do “{a}” gợi ra trước khi kết nối với vai trò mới của “{b}”.|Phân biệt yêu cầu của “{a}” và “{b}”, rồi quyết định nội dung cần kiểm tra trước.|Trước khi chuyển từ “{a}” sang “{b}”, hãy kiểm tra giới hạn thực tế và tiêu chí dừng.',
+ ar:'من «{a}» إلى «{b}»، حدد الاتجاه المشترك واختبره ضمن نطاق يمكن تحمله.|تحقق من الشروط التي توحي بها «{a}» قبل ربطها بالدور الجديد لـ«{b}».|ميّز بين متطلبات «{a}» و«{b}»، ثم قرر ما الذي ينبغي التحقق منه أولًا.|قبل الانتقال من «{a}» إلى «{b}»، تحقق من القيود الواقعية ومعيار التوقف.',
+ bn:'“{a}” থেকে “{b}”-তে যাওয়ার সময় অভিন্ন দিকটি খুঁজে সীমিত পরিসরে চেষ্টা করুন।|“{b}”-এর নতুন ভূমিকা যুক্ত করার আগে “{a}”-এর নির্দেশিত শর্তগুলো যাচাই করুন।|“{a}” এবং “{b}”-এর ভিন্ন দাবি আলাদা করুন, তারপর ঠিক করুন কোনটি আগে পরীক্ষা করবেন।|“{a}” থেকে “{b}”-তে যাওয়ার আগে বাস্তব সীমা ও থামার মানদণ্ড যাচাই করুন।',
+ ur:'«{a}» سے «{b}» کی طرف جاتے ہوئے مشترکہ سمت تلاش کریں اور قابلِ عمل دائرے میں آزمائیں۔|«{b}» کے نئے کردار کو جوڑنے سے پہلے «{a}» کی نشاندہی کردہ شرائط جانچیں۔|«{a}» اور «{b}» کے مختلف تقاضوں میں فرق کریں اور طے کریں کہ پہلے کیا جانچنا ہے۔|«{a}» سے «{b}» کی طرف جانے سے پہلے حقیقی حدود اور رکنے کا معیار جانچیں۔',
+ tr:'“{a}”dan “{b}”ye geçerken ortak yönü belirle ve yönetilebilir ölçekte dene.|“{b}”nin yeni rolünü eklemeden önce “{a}”nın işaret ettiği koşulları kontrol et.|“{a}” ile “{b}”nin farklı gerekliliklerini ayır ve önce hangisinin kontrol edileceğine karar ver.|“{a}”dan “{b}”ye geçmeden önce gerçek sınırları ve durma ölçütünü kontrol et.',
+ ru:'От «{a}» к «{b}»: определите общее направление и испытайте его в посильном масштабе.|Проверьте условия, на которые указывает «{a}», прежде чем подключать новую роль «{b}».|Различите требования «{a}» и «{b}» и решите, что проверить сначала.|Прежде чем перейти от «{a}» к «{b}», проверьте реальные ограничения и критерий остановки.'
+};
+const dimensionIntent=['start','general','communicate','practical','release','wait','compare','boundary'];
+function foreignPair(a,b,l,theme,kind,label){
+ const template=pairGuidance[l].split('|')[kind];
+ const relation=template.replace('{a}',sentence(a.text)).replace('{b}',sentence(b.text));
+ const direction=dimensionIntent[b.dim[0]]||'general';
+ const ti=Math.max(0,languageThemes[l].indexOf(theme));
+ // Include one concrete, localized action for the receiving dimension, never two prompts.
+ const step=profileAdvice(l,direction,'general',ti).intent;
+ return {kind,label,name:a.name+' → '+b.name,relation,text:relation+' '+b.name+' · '+step+'.'};
+}
 function pairText(a,b,l,theme){
  const kind=pairType(a,b),labels=relationCopy[l],name=a.name+' → '+b.name;
  if(l==='ko'){
@@ -113,7 +144,7 @@ function pairText(a,b,l,theme){
  const role=pairRelation(a,b,l)|| (kind===0?'The two cards reinforce a theme, but distinguish the pace and order of action.':kind===1?'Connect their distinct roles, rather than treating the second as a replacement for the first.':kind===2?'Trying to satisfy both immediately may create tension; decide the order and a sensible limit.':'Check the concrete constraints and signs of risk before relying on expectations.');
  return {kind,label:labels[kind],name,relation:role,text:`${a.name} suggests “${sentence(a.text)}”; ${b.name} adds “${sentence(b.text)}.” ${role} In ${theme}, consider ${sentence(a.hook)} and then ${sentence(b.hook)}.`}
  }
- return {kind,label:labels[kind],name,relation:labels[kind],text:`${a.name}: ${a.text} · ${b.name}: ${b.text} — ${a.action} ${b.action}`}
+ return foreignPair(a,b,l,theme,kind,labels[kind])
 }
 export function makeReading(state,{themeLabel}={}){
  const l=ui[state.locale]?state.locale:'en',ti=Math.max(0,THEMES.indexOf(state.theme)),theme=themeLabel||topics[l]?.[ti]||languageThemes[l][ti],mode=state.mode;
