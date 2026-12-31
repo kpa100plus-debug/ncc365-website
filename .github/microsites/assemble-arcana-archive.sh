@@ -43,3 +43,5 @@ if [[ -f "$overlay/manifest.json" ]]; then
 else
   printf '%s\n' "$out"
 fi
+
+# 2026-12-31: manifest-verified Arcana responsive layout deployment trigger.
