@@ -154,8 +154,8 @@ html[lang^="ko"] .hero-copy .copy-line,html[lang^="ko"] .reading-intro .copy-lin
  .hero-copy h1{margin:17px 0 18px;line-height:1.14}
  .hero-copy .hero-desc{margin:0;max-width:36rem}
  .hero-cta{margin:26px 0 0;min-width:181px;justify-content:space-between}
- .hero-visual{align-self:end;transform:translateY(16px)}
- .hero-visual img{max-width:160px}
+ .hero-visual{align-self:end;align-items:flex-end;justify-content:flex-start;transform:translateY(10px)}
+ .hero-visual img{max-width:116px}
  .reading-v2>header{margin-bottom:24px}
 }
 @media(max-width:780px){
