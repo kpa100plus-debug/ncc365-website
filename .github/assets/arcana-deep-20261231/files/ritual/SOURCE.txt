@@ -1,0 +1,13 @@
+Arcana Day ritual footage, edited documentary-style stock shot (not a user's actual randomized draw).
+Original source 1: Mikhail Nilov, Pexels video 6944433, "A Person Shuffling Tarot Cards", https://www.pexels.com/video/a-person-shuffling-tarot-cards-6944433/ 
+Official direct download (HTTP 200): https://videos.pexels.com/video-files/6944433/6944433-hd_1920_1080_24fps.mp4
+Original SHA256 fc56ed2ff39018f4678b6121dca5ae5d0cfdab39ec7c4d2c6fe462f07779c045.
+Original source 2: Mikhail Nilov, Pexels video 6944249, "Tarot Cards on a Black Cloth", https://www.pexels.com/video/tarot-cards-on-a-black-cloth-6944249/
+Official direct download (HTTP 200): https://videos.pexels.com/video-files/6944249/6944249-hd_1920_1080_24fps.mp4
+Original SHA256 9cbd3779b9d2d4a2dc59fe96394164470c4b68c8e9c72af969d757381d495395.
+License: https://www.pexels.com/license/ (verified 2026-12-30; free commercial use on websites, edits permitted, no endorsement).
+Edited approved silent video SHA256 7a6bddb3118052b0a609c4dc6e625800612fc2fde42c0a8f7a799c2f53604dcc.
+Exact original footage is two separate cuts from the same setup, not a live tarot reading. Visual props/card backs in the stock shots are incidental; digital card artworks and seeded choices are Arcana Day assets. Poster/velvet crop derive from same licensed footage.
+
+2026-12-31 ambient waiting loop: derived solely from the verified Source 1, Mikhail Nilov / Pexels 6944433, original frames 109 through 202 (24fps). Normal forward motion, no mirroring, no reversed playback, no new actor, no synthetic motion. The 3.9167-second silent loop is a decorative waiting scene, separate from the full 11.041667-second ritual; it is not the user's actual card draw or a named Tarot Master. Pexels license does not require on-frame attribution; the source and license remain documented here. The full ritual video remains byte-identical.
+Idle MP4 SHA256: 48fab57816c54e1107551966911e4f1287b3b5cc2652a1a341d0039c8475cbeb; 640x360, 24fps, 94 decoded frames, 133657 bytes.

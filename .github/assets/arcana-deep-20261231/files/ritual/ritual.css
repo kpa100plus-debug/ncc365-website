@@ -66,3 +66,14 @@
 .ritual-stage .film-credit{top:auto;bottom:7px}
 .ritual-stage[data-phase=pending] .ritual-info,.ritual-stage[data-phase=error] .ritual-info,.ritual-stage[data-phase=reduced] .ritual-info{position:absolute;inset:auto 0 0;min-height:59px}
 @media(max-width:780px){.ritual-stage .ritual-film-wrap,.ritual-stage .ritual-poster{inset:0 0 72px}.ritual-stage[data-phase=pending] .ritual-info,.ritual-stage[data-phase=error] .ritual-info,.ritual-stage[data-phase=reduced] .ritual-info{min-height:68px}}
+
+/* Ambient footage is separate from the mandatory full preparation ritual. */
+.ritual-idle-wrap{position:absolute;inset:0 0 59px;background:#111316;display:grid;place-items:center}
+.ritual-idle-wrap video{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+.ritual-stage[data-phase=pending] #start-ritual{min-height:44px;white-space:normal;line-height:1.35}
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:780px){.ritual-idle-wrap{inset:0 0 72px}}
+@media(prefers-reduced-motion:reduce){.ritual-idle-wrap{display:none}}
+.idle-motion-toggle{width:44px;min-width:44px;height:44px;padding:0;display:inline-grid;place-items:center;font-size:1.1rem;line-height:1;color:#efd2a1;border:1px solid #8a704d;background:#211a20}
+
+.ritual-idle-wrap{background:#111316 url('/ritual/poster.webp') center/contain no-repeat}.ritual-idle-wrap video[data-idle-state=error]{visibility:hidden}#idle-motion-toggle[hidden]{display:none!important}

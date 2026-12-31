@@ -45,3 +45,5 @@ else
 fi
 
 # 2026-12-31: manifest-verified Arcana responsive layout deployment trigger.
+
+# 2026-12-31: manifest-verified Arcana ambient motion deployment trigger.

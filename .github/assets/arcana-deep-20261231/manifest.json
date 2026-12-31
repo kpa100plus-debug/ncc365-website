@@ -9,8 +9,8 @@
     },
     {
       "path": "deck-v2/app.mjs",
-      "bytes": 31246,
-      "sha256": "c2ff596b7dcfd1f50a5fed7246ac86c92e0f5035f8096efbf198290fc57ac7c6",
+      "bytes": 34041,
+      "sha256": "66d779f1235cb448ee10a63fe1091e1c6d1ff1ba094e7896a040f3eb31d981f6",
       "previousSha256": "8ea5ace23d89f0866e6baf461e72d69291c5a6b2baa82710a00add13503de656"
     },
     {
@@ -65,6 +65,12 @@
       "path": "deck-v2/profile-private.mjs",
       "bytes": 27958,
       "sha256": "93805e8ea3291eaa6d3db6c8d57381308fb523734b16803875214484790c2d93",
+      "previousSha256": null
+    },
+    {
+      "path": "deck-v2/ritual-wait-copy.mjs",
+      "bytes": 4949,
+      "sha256": "558aa52374eec3fa2562a917c42a3c2e03425a01d122ccee24db3a246cd6c619",
       "previousSha256": null
     },
     {
@@ -135,15 +141,27 @@
     },
     {
       "path": "index.html",
-      "bytes": 6349,
-      "sha256": "77c319b57bf3e2d27768f1ff2bb59dd8944d98ca7aa36698c21c3e72df8988e3",
+      "bytes": 6364,
+      "sha256": "ae7b7420abb344e2c5077949cb7e5adb875c31e82a3a0ccead234f4f93538f96",
       "previousSha256": "18804f364d3acbccb1c02e524f71150c08153620e7cc516a6038f3161966c855"
     },
     {
+      "path": "ritual/idle.mp4",
+      "bytes": 133657,
+      "sha256": "48fab57816c54e1107551966911e4f1287b3b5cc2652a1a341d0039c8475cbeb",
+      "previousSha256": null
+    },
+    {
       "path": "ritual/ritual.css",
-      "bytes": 6734,
-      "sha256": "fb53a3cdc54253115715eeee35f70bc772e9c9ab7b844dcabcefac7c9de290a7",
+      "bytes": 7794,
+      "sha256": "4db9b5e031af6d26705e27aed91edc567e0d4d629db5ea9f67a69ecb3afd8ab9",
       "previousSha256": "58a33a8872093cf13b9bb6aa05afa870792a3d611c1c6e801582371270fced69"
+    },
+    {
+      "path": "ritual/SOURCE.txt",
+      "bytes": 2004,
+      "sha256": "a6ceab8e622cbfe2a464f6d461fdcdc5361f67d652939a826d7e102921819dfd",
+      "previousSha256": "4521eed90e34f3fa39a51be80a83018d2692e44fbe705301c513402b905f62b7"
     }
   ]
 }
