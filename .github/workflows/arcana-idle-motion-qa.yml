@@ -43,14 +43,14 @@ jobs:
           evidence="$RUNNER_TEMP/arcana-evidence"
           python3 - "$site" "$evidence" <<'PY'
           import sys,json,pathlib,hashlib,urllib.request,re,time,concurrent.futures
-          root=pathlib.Path(sys.argv[1]); out=pathlib.Path(sys.argv[2]); urls=[p for p in root.rglob('*') if p.is_file()]
+          root=pathlib.Path(sys.argv[1]); out=pathlib.Path(sys.argv[2]); urls=[p for p in root.rglob('*') if p.is_file() and p.name!='_headers']
           def check(p):
               relative=p.relative_to(root).as_posix(); expected=p.read_bytes()
               for attempt in range(5):
                   try:
                       with urllib.request.urlopen(urllib.request.Request('https://arcana-day.pages.dev/'+relative,headers={'User-Agent':'Mozilla/5.0','Cache-Control':'no-cache'}),timeout=25) as response: live=response.read()
                       if relative.endswith('.html'):
-                          live=re.sub(rb'<script defer src="https://static\.cloudflareinsights\.com/beacon\.min\.js[^>]*></script>',b'',live)
+                          live=re.sub(rb"<!-- Cloudflare Pages Analytics --><script defer src='https://static\.cloudflareinsights\.com/beacon\.min\.js' data-cf-beacon='[^']*'></script><!-- Cloudflare Pages Analytics -->",b'',live)
                       return dict(path=relative,match=live==expected,expected=hashlib.sha256(expected).hexdigest(),actual=hashlib.sha256(live).hexdigest())
                   except Exception as e:
                       if attempt==4:return dict(path=relative,match=False,error=str(e))
@@ -64,6 +64,8 @@ jobs:
           bad=[x for x in rows if not x['match']]
           print(bad)
           assert not bad
+          with urllib.request.urlopen('https://arcana-day.pages.dev/',timeout=25) as response:
+              headers=dict(response.headers.items()); (out/'live-response-headers.json').write_text(json.dumps(headers,indent=2))
           PY
           ARCANA_BASE=https://arcana-day.pages.dev QA_OUT="$evidence/idle" node .github/microsites/arcana-deep-qa/qa-idle-motion.cjs
           node .github/microsites/arcana-deep-qa/semantic-qa.mjs "$site" "$evidence"
