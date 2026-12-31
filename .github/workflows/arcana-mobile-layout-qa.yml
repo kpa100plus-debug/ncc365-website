@@ -2,6 +2,7 @@ name: Arcana Day mobile layout isolated review
 on:
   push:
     branches: ['work/arcana-mobile-layout-qa-20261231']
+    paths: ['.github/assets/arcana-deep-20261231/manifest.json']
 permissions:
   contents: read
 concurrency:
