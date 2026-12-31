@@ -4,6 +4,7 @@ import {topicActions,reflectionQuestion} from './topic-actions.mjs';
 import {MODES,THEMES,countFor,day,seed,deal,parse,urlFor,normalizeSaved,signature,cleanQuestion,questionProfile,publicReadingState} from './engine-deep.mjs?v=20261231-private-share';
 import {readCard,makeReading,positions} from './deep-reading.mjs';
 import {copy} from './deep-copy.mjs';
+import {ritualWaitCopy} from './ritual-wait-copy.mjs';
 import {profileCopy,validName,validBirth,symbolicNumber,validSymbol,symbolPrompt,privateDrawSeed} from './profile-private.mjs';
 const D=await fetch('/arcana-locales-v2.json').then(r=>{if(!r.ok)throw Error('locale data unavailable');return r.json()});
 const root=document.querySelector('#root'),hub=document.querySelector('#editorial-hub'),langKey='arcana-locale',saveKey='arcana-readings-v2',returnKey='arcana-return-day-v1';
@@ -14,6 +15,7 @@ function getLocale(v){const l=(v||'').toLowerCase().replace('_','-').split('-')[
 let pref;try{pref=localStorage.getItem(langKey)}catch{}
 const params=new URLSearchParams(location.search),locale=getLocale(params.get('lang'))||getLocale(pref)||(navigator.languages||[]).map(getLocale).find(Boolean)||'en';
 let privateProfile={name:'',birth:''},privateSalt=Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(36)).join('.'),privateKey=null,profileError='',resultName='';
+let idleObserver=null,idleVideo=null,idleInView=false,idleUserPaused=false;
 let state=parse(location.href,locale),picked=[],flipping=false,phase=state.chosen.length?'ready':'pending',animation=0,activeVideo=null,compareIndex=null,showExamples=false;
 const t=()=>ui[state.locale],old=()=>D.te[state.locale],cp=()=>copy(state.locale),themelabel=(s=state)=>D.re[state.locale][Math.max(0,THEMES.indexOf(s.theme))],modeLabel=m=>m==='deep'?cp()[1]:t()[MODES.indexOf(m)];
 const meaning=(c,theme=state.theme)=>readCard(c,state.locale,Math.max(0,THEMES.indexOf(theme)));
@@ -90,17 +92,40 @@ function savedHTML(){
  const tomorrow=read(returnKey,'');
  return `<section class="saved" id="saved"><div class="section-heading"><h2>${esc(u[10])}</h2><button id="clear-records" ${rows.length&&!busy()?'':'disabled'}>${esc(u[12])}</button></div>${tomorrow?'<p class="return-note">✦ '+esc(c[25])+' · '+esc(tomorrow)+'</p>':''}${rows.length?'<div class="saved-list">'+order.map(({s,i})=>'<article class="saved-entry"><button data-saved="'+i+'" class="saved-row" '+(busy()?'disabled':'')+'><span>'+esc(s.date)+' · '+esc(modeLabel(s.mode))+' · '+esc(themelabel(s))+'</span><strong>'+s.chosen.map(c=>esc(name(c.id))).join(' · ')+'</strong><span>↗</span></button><button type="button" class="favorite-entry" data-favorite="'+i+'" aria-pressed="'+s.favorite+'" aria-label="'+esc(c[s.favorite?22:21])+'" '+(busy()?'disabled':'')+'>'+ (s.favorite?'★':'☆')+'</button></article>').join('')+'</div>':'<p class="notice">'+esc(u[18])+'</p>'}${comparisons.length?'<div class="compare-block"><h3>'+esc(c[23])+'</h3><label for="compare-select">'+esc(c[24])+'</label><select id="compare-select"><option value="">—</option>'+comparisons.map(({s,i})=>'<option value="'+i+'" '+(compareIndex===i?'selected':'')+'>'+esc(s.date)+' · '+esc(themelabel(s))+' · '+esc(s.chosen.map(a=>name(a.id)).join(' / '))+'</option>').join('')+'</select>'+ (selected?'<div class="compare-grid"><article><h4>'+esc(c[31])+'</h4><p>'+esc(reading(selected.s).main)+'</p><p>'+esc(reading(selected.s).practice.first)+'</p></article><article><h4>'+esc(c[32])+'</h4><p>'+esc(current.main)+'</p><p>'+esc(current.practice.first)+'</p></article></div><p class="notice">'+esc(c[33])+'</p>':'')+'</div>':''}</section>`
 }
+function ambientMotionAllowed(){return !matchMedia('(prefers-reduced-motion: reduce)').matches&&navigator.connection?.saveData!==true}
+function stopIdle(){idleObserver?.disconnect();idleObserver=null;idleVideo?.pause();idleVideo=null;idleInView=false}
+function refreshIdle(){
+ const v=idleVideo;if(!v)return;
+ if(phase!=='pending'||document.hidden||!idleInView||idleUserPaused||!ambientMotionAllowed()){v.pause();return}
+ if(v.dataset.idleState==='blocked'||v.dataset.idleState==='error')return;
+ if(!v.getAttribute('src'))v.src=v.dataset.src;
+ v.muted=true;v.defaultMuted=true;
+ Promise.resolve(v.play()).then(()=>{if(v===idleVideo)v.dataset.idleState='playing'}).catch(()=>{if(v===idleVideo&&idleInView&&!document.hidden)v.dataset.idleState='blocked'})
+}
+function bindIdle(){
+ const v=root.querySelector('#ritual-idle');if(!v)return;idleVideo=v;const toggle=root.querySelector('#idle-motion-toggle'),q=ritualWaitCopy(state.locale);
+ const updateToggle=()=>{if(!toggle)return;toggle.textContent=idleUserPaused?'▶':'Ⅱ';toggle.setAttribute('aria-label',q[idleUserPaused?4:3]);toggle.title=q[idleUserPaused?4:3];toggle.setAttribute('aria-pressed',String(!idleUserPaused))};
+ if(toggle){toggle.onclick=()=>{idleUserPaused=!idleUserPaused;updateToggle();refreshIdle()};updateToggle()}
+ v.muted=true;v.defaultMuted=true;v.loop=true;
+ v.addEventListener('error',()=>{if(v===idleVideo){v.dataset.idleState='error';v.pause()}});
+ if('IntersectionObserver' in window){idleObserver=new IntersectionObserver(entries=>{if(v!==idleVideo)return;idleInView=entries.some(x=>x.isIntersecting&&x.intersectionRatio>=.18);refreshIdle()},{threshold:[0,.18]});idleObserver.observe(v)}
+ else{idleInView=true;refreshIdle()}
+}
+document.addEventListener('visibilitychange',refreshIdle);
 function ritualHTML(deck){
- const c=cp(),mode=state.mode,shown=phase==='film'?'<div class="ritual-film-wrap"><video id="ritual-film" src="/ritual/ritual.mp4" poster="/ritual/poster.webp" muted playsinline preload="auto"></video><span class="film-credit">Pexels · Mikhail Nilov</span></div>':phase==='ready'?'':'<div class="ritual-poster" aria-hidden="true"></div>';
- let control=phase==='error'?'<p role="alert">'+esc(c[27])+'</p><div class="fallback-actions"><button id="retry-ritual">'+esc(c[28])+'</button><button id="static-ritual">'+esc(c[29])+'</button></div>':phase==='reduced'?'<p role="status">'+esc(c[30])+'</p><button id="static-ritual">'+esc(c[29])+'</button>':phase==='pending'?'<button id="start-ritual" class="gold">'+esc(c[9])+' ▶</button>':phase==='film'?'<p role="status">'+esc(c[9])+' …</p>':'<p role="status">'+esc(old().pick)+'</p>';
- return `<div class="ritual-stage" ${state.chosen.length&&!flipping?'hidden':''} data-phase="${flipping?'flip':phase}">${shown}<div class="deck-v2 ${countFor(mode)===3?'three':''} ${state.chosen.length?'opened':''} ${flipping?'flipping':''}">${deck.map(cardHTML).join('')}</div><div class="ritual-info" id="ritual-status">${control}</div></div>`
+ const c=cp(),q=ritualWaitCopy(state.locale),mode=state.mode;
+ const idle=phase==='pending'&&ambientMotionAllowed();
+ const shown=phase==='film'?'<div class="ritual-film-wrap"><video id="ritual-film" src="/ritual/ritual.mp4" poster="/ritual/poster.webp" muted playsinline preload="auto"></video></div>':phase==='ready'?'':idle?'<div class="ritual-idle-wrap" aria-hidden="true"><video id="ritual-idle" data-src="/ritual/idle.mp4" poster="/ritual/poster.webp" muted loop playsinline preload="none" data-idle-state="waiting" tabindex="-1"></video></div>':'<div class="ritual-poster" aria-hidden="true"></div>';
+ let control=phase==='error'?'<p role="alert">'+esc(c[27])+'</p><div class="fallback-actions"><button id="retry-ritual">'+esc(c[28])+'</button><button id="static-ritual">'+esc(c[29])+'</button></div>':phase==='reduced'?'<p role="status">'+esc(c[30])+'</p><button id="static-ritual">'+esc(c[29])+'</button>':phase==='pending'?'<button id="start-ritual" class="gold" aria-label="'+esc(q[0])+'">'+esc(q[0])+' <span aria-hidden="true">✦</span></button>'+(idle?'<button type="button" id="idle-motion-toggle" class="idle-motion-toggle" aria-label="'+esc(q[idleUserPaused?4:3])+'">Ⅱ</button>':'')+'<span class="visually-hidden">'+esc(q[2])+'</span>':phase==='film'?'<p role="status">'+esc(q[1])+'</p>':'<p role="status">'+esc(old().pick)+'</p>';
+ return `<div class="ritual-stage" ${state.chosen.length&&!flipping?'hidden':''} data-phase="${flipping?'flip':phase}">${shown}<div class="deck-v2 ${countFor(mode)===3?'three':''} ${state.chosen.length?'opened':''} ${flipping?'flipping':''}">${deck.map(cardHTML).join('')}</div><div class="ritual-info" id="ritual-status">${control}</div></div>`;
 }
 function render({focusResult=false}={}){
+ stopIdle();
  const u=t(),o=old(),c=cp(),l=state.locale,loc=D.w.find(x=>x.code===l),max=countFor(state.mode);document.documentElement.lang=loc.tag;document.documentElement.dir=['ar','ur'].includes(l)?'rtl':'ltr';try{localStorage.setItem(langKey,l)}catch{}
  const deck=state.chosen.length?state.chosen:currentDeck().slice(0,max===3?7:5);
  root.innerHTML=`<div class="arcana"><header class="topbar"><a class="brand" href="#top"><span aria-hidden="true">✦</span> ARCANA DAY</a><nav aria-label="Arcana Day"><a href="#reading">${esc(o.nav1)}</a><a href="#saved">${esc(u[10])}</a><a href="#story">${esc(o.nav3)}</a></nav><label class="language"><select aria-label="Language" id="locale" ${busy()?'disabled':''}>${D.w.map(x=>'<option value="'+x.code+'" '+(x.code===l?'selected':'')+'>'+esc(x.label)+'</option>').join('')}</select></label></header><main><section class="hero-v2" id="top"><div class="hero-copy"><p class="eyebrow">ARCANA DAY · ${esc(state.date)}</p><h1>${esc(o.title)}<br><em>${esc(o.em)}</em></h1><p class="hero-desc">${l==='ko'?'<span class="copy-line">마음을 가라앉히고 카드를 고르세요.</span><span class="copy-line">오늘을 위한 작은 힌트를 만나세요.</span>':esc(o.desc)}</p><a class="gold hero-cta" href="#reading">${esc(o.cta)} <span>↓</span></a></div><div class="hero-visual" aria-hidden="true"><img src="/deck-v2/back.webp" class="hero-left" alt=""><img src="/deck-v2/back.webp" class="hero-middle" alt=""><img src="/deck-v2/back.webp" class="hero-right" alt=""></div></section><section id="reading" class="reading-v2"><header><p class="eyebrow">01 / ARCANA RITUAL</p><h2>${esc(o.reading)}</h2><p class="reading-intro">${l==='ko'?'<span class="copy-line">미래를 단정하지 않습니다.</span><span class="copy-line">지금의 질문과 마음을 살펴보세요.</span>':esc(u[21])}</p></header><fieldset class="topic-grid"><legend>${esc(c[0])}</legend>${THEMES.map((x,i)=>'<button type="button" data-topic="'+x+'" aria-pressed="'+(state.theme===x)+'" '+(state.theme===x?'class="active"':'')+' '+(busy()?'disabled':'')+'>'+esc(D.re[l][i])+'</button>').join('')}</fieldset><div class="modes" role="group" aria-label="${esc(o.reading)}">${MODES.map((m,i)=>'<button type="button" data-mode="'+m+'" aria-pressed="'+(m===state.mode)+'" '+(m===state.mode?'class="active"':'')+' '+(busy()?'disabled':'')+'><span>0'+(i+1)+'</span>'+esc(modeLabel(m))+'</button>').join('')}</div>${profileMarkup()}${questionMarkup()}<div class="deck-heading" ${state.chosen.length&&!flipping?'hidden':''}><div><h3>${esc(max===3?modeLabel(state.mode):o.pick)}</h3><p>${esc(o.hint)}</p></div><button id="shuffle" ${busy()?'disabled':''}>${esc(u[6])} ↻</button></div>${ritualHTML(deck)}${!state.chosen.length?'<div class="selection-bar"><span role="status">'+picked.length+' / '+max+'</span><button id="reveal" class="gold" '+(picked.length===max&&phase==='ready'&&!flipping?'':'disabled')+'>'+esc(u[8])+' ✦</button></div>':''}${resultHTML()}</section>${savedHTML()}<section id="story" class="story-v2"><div><p class="eyebrow">02 / ARCANA JOURNAL</p><h2>${esc(o.story)}</h2><p>${esc(o.storyDesc)}</p><p>${esc(u[21])}</p></div><img src="/tarot-spread.png" alt="Arcana Day" data-story-art></section><section id="guide" class="steps-v2"><h2>${esc(o.nav3)}</h2>${[o.step1,o.step2,o.step3].map((x,i)=>'<article><b>0'+(i+1)+'</b><p>'+esc(x)+'</p></article>').join('')}</section></main><footer><a class="brand" href="#top">✦ ARCANA DAY</a><p>${esc(o.footer)}</p><div><a href="/about/">About</a><a href="/editorial-policy/">Editorial</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a></div><small>© 2026 ISEA GROUP. All rights reserved.</small></footer></div>`;
  if(hub){root.querySelector('main').append(hub);hub.hidden=l!=='ko';if(l!=='ko'){const p=document.createElement('p');p.className='guide-link';p.innerHTML='<a href="/guide/major-arcana-meanings/">'+esc(c[13])+' · 한국어 ↗</a>';root.querySelector('#guide').append(p)}}
- wireCardArt(root);bind();if(focusResult)focus('#results h2')
+ wireCardArt(root);bind();bindIdle();if(focusResult)focus('#results h2')
 }
 function updateQuestion(value){state.question=cleanQuestion(value);Object.assign(state,questionProfile({...state,intent:'general',aspect:'general',detail:'general'}))}
 function reset({mode=state.mode,theme=state.theme,redraw=false,keepQuestion=true}={}){
@@ -114,7 +139,7 @@ function startRitual(redraw=false){
  const p=profileCopy(state.locale);if(!validName(privateProfile.name)||!validBirth(privateProfile.birth,day())){const badName=!validName(privateProfile.name);profileError=p[badName?6:7];render();focus(badName?'#profile-name':'#profile-birth');return}
  profileError='';if(redraw||!privateKey){state={...state,date:day(),seed:seed(),chosen:[],deck:'full'};privateKey=privateDrawSeed(privateProfile,state.seed,privateSalt);picked=[];sync()}
  if(matchMedia('(prefers-reduced-motion: reduce)').matches){phase='reduced';render();focus('#static-ritual');return}
- phase='film';const token=++animation;render();const v=activeVideo=root.querySelector('#ritual-film');if(!v){failRitual(token);return}
+ stopIdle();phase='film';const token=++animation;render();const v=activeVideo=root.querySelector('#ritual-film');if(!v){failRitual(token);return}
  v.muted=true;v.defaultMuted=true;v.onended=()=>finishRitual(token);v.onerror=()=>failRitual(token);Promise.resolve(v.play()).catch(()=>failRitual(token));
  let lastTime=0,stalled=0;const timer=setInterval(()=>{if(token!==animation||phase!=='film'){clearInterval(timer);return}
   if(v.currentTime>lastTime+.05){lastTime=v.currentTime;stalled=0}else stalled++;

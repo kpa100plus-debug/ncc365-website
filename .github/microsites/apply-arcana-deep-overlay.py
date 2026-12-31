@@ -7,6 +7,8 @@ from pathlib import Path, PurePosixPath
 PREFIX = 'arcana-day.pages.dev/'
 BASE_SHA = '5bd226b246791a3257ba534432f4072af2d951ad8487b9b33a95d75cc070ca81'
 EXTENSIONS = {'.mjs', '.js', '.html', '.css', '.json', '.md'}
+APPROVED_IDLE_SHA = '48fab57816c54e1107551966911e4f1287b3b5cc2652a1a341d0039c8475cbeb'
+APPROVED_SOURCE_PATH = 'ritual/SOURCE.txt'
 
 def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -20,14 +22,16 @@ def main(base: Path, overlay: Path, output: Path) -> None:
     for entry in manifest['files']:
         rel = entry['path']; p = PurePosixPath(rel)
         assert p.as_posix() == rel and not p.is_absolute() and all(x not in ('', '.', '..') for x in p.parts), rel
-        assert (p.suffix in EXTENSIONS or rel == 'deck-v2/fonts/kr-context.woff') and not rel.endswith(('/art-manifest.json','/fallback-manifest.json')), rel
-        assert not rel.startswith('ritual/') or p.suffix == '.css', rel
+        assert (p.suffix in EXTENSIONS or rel in {'deck-v2/fonts/kr-context.woff','ritual/idle.mp4',APPROVED_SOURCE_PATH}) and not rel.endswith(('/art-manifest.json','/fallback-manifest.json')), rel
+        assert not rel.startswith('ritual/') or p.suffix == '.css' or rel in {'ritual/idle.mp4',APPROVED_SOURCE_PATH}, rel
         assert rel not in listed, rel
         listed.add(rel); f = overlay/'files'/rel
         assert f.is_file() and not f.is_symlink() and (overlay/'files').resolve() in f.resolve().parents, rel
         b = f.read_bytes(); assert b and len(b)==entry['bytes'] and sha(b)==entry['sha256'], rel
         if rel == 'deck-v2/fonts/kr-context.woff':
             assert sha(b) == '39e45cc5995d27db6f633496fb223a547fbe1ea59dab6868d7699cf583b3b056' and b[:4] == b'wOFF', rel
+        elif rel == 'ritual/idle.mp4':
+            assert sha(b) == APPROVED_IDLE_SHA and b[4:8] == b'ftyp' and len(b)==133657, rel
         else:
             b.decode('utf-8')
         changes[PREFIX+rel] = b
@@ -53,6 +57,7 @@ def main(base: Path, overlay: Path, output: Path) -> None:
             for ext in (f'deck-v2/{i:02}.webp',f'deck-v2/fallback/{i:02}.jpg'):
                 n=PREFIX+ext;assert src.read(n)==dst.read(n),n
         assert sha(dst.read(PREFIX+'ritual/ritual.mp4'))=='7a6bddb3118052b0a609c4dc6e625800612fc2fde42c0a8f7a799c2f53604dcc'
+        assert sha(dst.read(PREFIX+'ritual/idle.mp4'))==APPROVED_IDLE_SHA
     print(f'Arcana deep overlay: {len(changes)} verified changed/new files; {len(unchanged)} unchanged files; {len(outside)} non-Arcana entries unchanged; result sha256={sha(output.read_bytes())}',file=sys.stderr)
 
 if __name__=='__main__':
