@@ -15,7 +15,7 @@ function getLocale(v){const l=(v||'').toLowerCase().replace('_','-').split('-')[
 let pref;try{pref=localStorage.getItem(langKey)}catch{}
 const params=new URLSearchParams(location.search),locale=getLocale(params.get('lang'))||getLocale(pref)||(navigator.languages||[]).map(getLocale).find(Boolean)||'en';
 let privateProfile={name:'',birth:''},privateSalt=Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(36)).join('.'),privateKey=null,profileError='',resultName='';
-let idleObserver=null,idleVideo=null,idleInView=false,idleUserPaused=false;
+let idleObserver=null,idleVideo=null,idleToggle=null,idleInView=false,idleUserPaused=false;
 let state=parse(location.href,locale),picked=[],flipping=false,phase=state.chosen.length?'ready':'pending',animation=0,activeVideo=null,compareIndex=null,showExamples=false;
 const t=()=>ui[state.locale],old=()=>D.te[state.locale],cp=()=>copy(state.locale),themelabel=(s=state)=>D.re[state.locale][Math.max(0,THEMES.indexOf(s.theme))],modeLabel=m=>m==='deep'?cp()[1]:t()[MODES.indexOf(m)];
 const meaning=(c,theme=state.theme)=>readCard(c,state.locale,Math.max(0,THEMES.indexOf(theme)));
@@ -93,21 +93,24 @@ function savedHTML(){
  return `<section class="saved" id="saved"><div class="section-heading"><h2>${esc(u[10])}</h2><button id="clear-records" ${rows.length&&!busy()?'':'disabled'}>${esc(u[12])}</button></div>${tomorrow?'<p class="return-note">✦ '+esc(c[25])+' · '+esc(tomorrow)+'</p>':''}${rows.length?'<div class="saved-list">'+order.map(({s,i})=>'<article class="saved-entry"><button data-saved="'+i+'" class="saved-row" '+(busy()?'disabled':'')+'><span>'+esc(s.date)+' · '+esc(modeLabel(s.mode))+' · '+esc(themelabel(s))+'</span><strong>'+s.chosen.map(c=>esc(name(c.id))).join(' · ')+'</strong><span>↗</span></button><button type="button" class="favorite-entry" data-favorite="'+i+'" aria-pressed="'+s.favorite+'" aria-label="'+esc(c[s.favorite?22:21])+'" '+(busy()?'disabled':'')+'>'+ (s.favorite?'★':'☆')+'</button></article>').join('')+'</div>':'<p class="notice">'+esc(u[18])+'</p>'}${comparisons.length?'<div class="compare-block"><h3>'+esc(c[23])+'</h3><label for="compare-select">'+esc(c[24])+'</label><select id="compare-select"><option value="">—</option>'+comparisons.map(({s,i})=>'<option value="'+i+'" '+(compareIndex===i?'selected':'')+'>'+esc(s.date)+' · '+esc(themelabel(s))+' · '+esc(s.chosen.map(a=>name(a.id)).join(' / '))+'</option>').join('')+'</select>'+ (selected?'<div class="compare-grid"><article><h4>'+esc(c[31])+'</h4><p>'+esc(reading(selected.s).main)+'</p><p>'+esc(reading(selected.s).practice.first)+'</p></article><article><h4>'+esc(c[32])+'</h4><p>'+esc(current.main)+'</p><p>'+esc(current.practice.first)+'</p></article></div><p class="notice">'+esc(c[33])+'</p>':'')+'</div>':''}</section>`
 }
 function ambientMotionAllowed(){return !matchMedia('(prefers-reduced-motion: reduce)').matches&&navigator.connection?.saveData!==true}
-function stopIdle(){idleObserver?.disconnect();idleObserver=null;idleVideo?.pause();idleVideo=null;idleInView=false}
+function stopIdle(){idleObserver?.disconnect();idleObserver=null;idleVideo?.pause();idleVideo=null;idleToggle=null;idleInView=false}
+function updateIdleToggle(){
+ if(!idleToggle)return;const q=ritualWaitCopy(state.locale);idleToggle.textContent=idleUserPaused?'▶':'Ⅱ';idleToggle.setAttribute('aria-label',q[idleUserPaused?4:3]);idleToggle.title=q[idleUserPaused?4:3];idleToggle.setAttribute('aria-pressed',String(!idleUserPaused));
+}
+function idlePlayFailed(v){if(v===idleVideo&&idleInView&&!document.hidden&&!idleUserPaused){v.dataset.idleState='blocked';idleUserPaused=true;updateIdleToggle()}}
 function refreshIdle(){
  const v=idleVideo;if(!v)return;
  if(phase!=='pending'||document.hidden||!idleInView||idleUserPaused||!ambientMotionAllowed()){v.pause();return}
  if(v.dataset.idleState==='blocked'||v.dataset.idleState==='error')return;
  if(!v.getAttribute('src'))v.src=v.dataset.src;
  v.muted=true;v.defaultMuted=true;
- Promise.resolve(v.play()).then(()=>{if(v===idleVideo)v.dataset.idleState='playing'}).catch(()=>{if(v===idleVideo&&idleInView&&!document.hidden)v.dataset.idleState='blocked'})
+ try{Promise.resolve(v.play()).then(()=>{if(v===idleVideo&&!idleUserPaused)v.dataset.idleState='playing'}).catch(()=>idlePlayFailed(v))}catch{idlePlayFailed(v)}
 }
 function bindIdle(){
- const v=root.querySelector('#ritual-idle');if(!v)return;idleVideo=v;const toggle=root.querySelector('#idle-motion-toggle'),q=ritualWaitCopy(state.locale);
- const updateToggle=()=>{if(!toggle)return;toggle.textContent=idleUserPaused?'▶':'Ⅱ';toggle.setAttribute('aria-label',q[idleUserPaused?4:3]);toggle.title=q[idleUserPaused?4:3];toggle.setAttribute('aria-pressed',String(!idleUserPaused))};
- if(toggle){toggle.onclick=()=>{idleUserPaused=!idleUserPaused;updateToggle();refreshIdle()};updateToggle()}
+ const v=root.querySelector('#ritual-idle');if(!v)return;idleVideo=v;idleToggle=root.querySelector('#idle-motion-toggle');
+ if(idleToggle){idleToggle.onclick=()=>{idleUserPaused=!idleUserPaused;if(!idleUserPaused&&v.dataset.idleState==='blocked')v.dataset.idleState='waiting';updateIdleToggle();refreshIdle()};updateIdleToggle()}
  v.muted=true;v.defaultMuted=true;v.loop=true;
- v.addEventListener('error',()=>{if(v===idleVideo){v.dataset.idleState='error';v.pause()}});
+ v.addEventListener('error',()=>{if(v===idleVideo){v.dataset.idleState='error';v.pause();if(idleToggle)idleToggle.hidden=true}});
  if('IntersectionObserver' in window){idleObserver=new IntersectionObserver(entries=>{if(v!==idleVideo)return;idleInView=entries.some(x=>x.isIntersecting&&x.intersectionRatio>=.18);refreshIdle()},{threshold:[0,.18]});idleObserver.observe(v)}
  else{idleInView=true;refreshIdle()}
 }

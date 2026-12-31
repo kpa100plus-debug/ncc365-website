@@ -3,7 +3,7 @@ const base=process.env.ARCANA_BASE||'http://127.0.0.1:18762',out=process.env.QA_
 const frame=(p,id)=>p.evaluate(id=>{const v=document.querySelector(id),c=document.createElement('canvas');c.width=64;c.height=36;const g=c.getContext('2d');g.drawImage(v,0,0,64,36);return c.toDataURL()},id);
 (async()=>{const b=await chromium.launch({headless:true,...(process.env.QA_CHROME?{executablePath:process.env.QA_CHROME}:{}),args:['--no-sandbox','--disable-dev-shm-usage']}),cases=[],fallbacks=[],locales=[];
 try{
- for(const width of [320,390,430,1280]){
+ for(const width of [320,390,430,768,1280]){
   const ctx=await b.newContext({viewport:{width,height:width>=768?900:844},locale:'ko-KR',reducedMotion:'no-preference'});const p=await ctx.newPage(),errors=[],requests=[];p.on('pageerror',e=>errors.push(String(e)));p.on('request',r=>requests.push(r.url()));
   await p.goto(base+'/?lang=ko',{waitUntil:'domcontentloaded'});await p.locator('#start-ritual').waitFor({state:'attached'});assert.equal(await p.locator('#start-ritual').getAttribute('aria-label'),'카드 선택 시작');assert.equal(await p.locator('#ritual-idle').count(),1);assert.equal(await p.locator('#ritual-idle').getAttribute('src'),null);assert(!requests.some(u=>u.includes('/ritual/idle.mp4')));
   // Fill identities before the ambient scene enters the viewport; mandatory validation remains.
@@ -25,17 +25,18 @@ try{
   assert(!decodeURIComponent(p.url()).includes('QA 마스터'));assert.equal(errors.length,0,errors.join('\n'));cases.push({width,pass:true,idleChangedFrames:true,naturalLoop:true,offscreenPaused:true,fullRitualChangedFrames:true,noOrdinarySkip:true,actualCardReveal:true,noCreditOverlay:true,meta});await ctx.close();
  }
  // Accessibility / data saver / autoplay-denial all retain the mandatory user click path.
- for(const kind of ['reduced','dataSaver','autoplayBlocked']){
+ for(const kind of ['reduced','dataSaver','autoplayBlocked','fullMediaError']){
   const ctx=await b.newContext({viewport:{width:390,height:844},locale:'ko-KR',reducedMotion:kind==='reduced'?'reduce':'no-preference'});
   if(kind==='dataSaver')await ctx.addInitScript(()=>Object.defineProperty(navigator,'connection',{value:{saveData:true},configurable:true}));
-  if(kind==='autoplayBlocked')await ctx.addInitScript(()=>{const original=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){return this.id==='ritual-idle'?Promise.reject(new DOMException('Synthetic blocked autoplay','NotAllowedError')):original.call(this)}});
-  const p=await ctx.newPage();await p.goto(base+'/?lang=ko');await p.locator('#start-ritual').waitFor({state:'attached'});await p.locator('.ritual-stage').scrollIntoViewIfNeeded();
-  if(kind==='autoplayBlocked'){await p.waitForFunction(()=>document.querySelector('#ritual-idle')?.dataset.idleState==='blocked');assert(await p.locator('#start-ritual').isEnabled())}
-  else assert.equal(await p.locator('#ritual-idle').count(),0);
+  if(kind==='autoplayBlocked')await ctx.addInitScript(()=>{const original=HTMLMediaElement.prototype.play;let first=true;HTMLMediaElement.prototype.play=function(){if(this.id==='ritual-idle'&&first){first=false;return Promise.reject(new DOMException('Synthetic blocked autoplay','NotAllowedError'))}return original.call(this)}});
+  const p=await ctx.newPage();if(kind==='fullMediaError')await p.route(/\/ritual\/ritual\.mp4(?:\?|$)/,r=>r.abort());await p.goto(base+'/?lang=ko');await p.locator('#start-ritual').waitFor({state:'attached'});await p.locator('.ritual-stage').scrollIntoViewIfNeeded();
+  if(kind==='autoplayBlocked'){await p.waitForFunction(()=>document.querySelector('#ritual-idle')?.dataset.idleState==='blocked');assert(await p.locator('#start-ritual').isEnabled());assert.equal(await p.locator('#idle-motion-toggle').getAttribute('aria-label'),'대기 동작 켜기');await p.locator('#idle-motion-toggle').click();await p.waitForFunction(()=>{const v=document.querySelector('#ritual-idle');return v&&v.currentTime>.2&&!v.paused});}
+  else if(kind!=='fullMediaError')assert.equal(await p.locator('#ritual-idle').count(),0);
   await p.locator('#profile-name').fill('QA');await p.locator('#profile-birth').fill('1990-02-28');await p.locator('#start-ritual').click();
   if(kind==='reduced'){await p.locator('#static-ritual').waitFor();assert.equal(await p.locator('#ritual-film').count(),0);await p.locator('#static-ritual').click()}
+  else if(kind==='fullMediaError'){await p.locator('.ritual-stage[data-phase=error]').waitFor({timeout:25000});assert.equal(await p.locator('.deck-card:not(:disabled)').count(),0);assert(await p.locator('#retry-ritual').isVisible());await p.locator('#retry-ritual').click();await p.locator('.ritual-stage[data-phase=error]').waitFor({timeout:25000});await p.locator('#static-ritual').click();}
   else{await p.locator('#ritual-film').waitFor();await p.waitForFunction(()=>document.querySelector('#ritual-film')?.currentTime>.3,null,{timeout:20000});assert.equal(await p.locator('#ritual-skip,#static-ritual').count(),0);await p.locator('.ritual-stage[data-phase=ready]').waitFor({timeout:35000})}
-  await p.locator('[data-index="0"]').click();await p.locator('#reveal').click();await p.locator('#results').waitFor();fallbacks.push({kind,pass:true,cardReveal:true,fullFilmRequired:kind!=='reduced'});await ctx.close();
+  await p.locator('[data-index="0"]').click();await p.locator('#reveal').click();await p.locator('#results').waitFor();fallbacks.push({kind,pass:true,cardReveal:true,fullFilmRequired:!['reduced','fullMediaError'].includes(kind),explicitMediaFailureFallback:kind==='fullMediaError'});await ctx.close();
  }
  for(const lang of ['ko','en','ja','zh','es','fr','de','pt','id','ms','hi','th','vi','ar','bn','ur','tr','ru']){const c=await b.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'}),p=await c.newPage();await p.goto(base+'/?lang='+lang,{waitUntil:'domcontentloaded'});await p.locator('#start-ritual').waitFor({state:'attached'});const label=await p.locator('#start-ritual').getAttribute('aria-label');assert(label&&label.length>2);assert(!/Play the preparation film|영상 재생|영상재생/.test(label));locales.push({lang,label});await c.close()}
  const report={status:'PASS',cases,fallbacks,locales};fs.writeFileSync(path.join(out,'idle-motion-report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify({status:'PASS',widths:cases.map(x=>x.width),fallbacks:fallbacks.length,locales:locales.length},null,2));

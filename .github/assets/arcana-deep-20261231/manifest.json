@@ -9,8 +9,8 @@
     },
     {
       "path": "deck-v2/app.mjs",
-      "bytes": 33696,
-      "sha256": "464e39bf1008c337cacc2af5eb1e7f53b72ce84155eb2bd1ce93444cf5a9ba26",
+      "bytes": 34041,
+      "sha256": "66d779f1235cb448ee10a63fe1091e1c6d1ff1ba094e7896a040f3eb31d981f6",
       "previousSha256": "8ea5ace23d89f0866e6baf461e72d69291c5a6b2baa82710a00add13503de656"
     },
     {
@@ -153,8 +153,8 @@
     },
     {
       "path": "ritual/ritual.css",
-      "bytes": 7587,
-      "sha256": "7038ce0ee9518a24ea7eb785fca8bda8c53f08c714f841a2a047621fc9ba1c52",
+      "bytes": 7794,
+      "sha256": "4db9b5e031af6d26705e27aed91edc567e0d4d629db5ea9f67a69ecb3afd8ab9",
       "previousSha256": "58a33a8872093cf13b9bb6aa05afa870792a3d611c1c6e801582371270fced69"
     },
     {

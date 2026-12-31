@@ -75,3 +75,5 @@
 @media(max-width:780px){.ritual-idle-wrap{inset:0 0 72px}}
 @media(prefers-reduced-motion:reduce){.ritual-idle-wrap{display:none}}
 .idle-motion-toggle{width:44px;min-width:44px;height:44px;padding:0;display:inline-grid;place-items:center;font-size:1.1rem;line-height:1;color:#efd2a1;border:1px solid #8a704d;background:#211a20}
+
+.ritual-idle-wrap{background:#111316 url('/ritual/poster.webp') center/contain no-repeat}.ritual-idle-wrap video[data-idle-state=error]{visibility:hidden}#idle-motion-toggle[hidden]{display:none!important}
