@@ -142,3 +142,45 @@ img[data-orientation="reversed"],img[data-orientation="upright"]{transform:none}
 .symbolic-reflection h3{margin:8px 0 14px}.symbolic-reflection p{line-height:1.75;margin:8px 0;color:#f1e4d2}
 .symbolic-reflection p.notice{color:#bdb0a5}
 @media(max-width:480px){.personal-profile{padding:14px}.personal-profile-fields{grid-template-columns:minmax(0,1fr);gap:12px}.symbolic-reflection{padding:16px}.personal-profile-top h3{font-size:1.04rem}}
+
+/* Editorial hero refinement — original reader image and deck art retained.
+   Desktop balances the copy and portrait; mobile separates text from the portrait. */
+.hero-copy .hero-desc,.reading-intro{text-wrap:balance}
+html[lang^="ko"] .hero-copy .copy-line,html[lang^="ko"] .reading-intro .copy-line{display:block;word-break:keep-all;overflow-wrap:normal}
+.hero-copy .hero-desc{line-height:1.72}
+.hero-v2:before{background:linear-gradient(90deg,#1a121ce8 0%,#1a121cae 42%,#190e1a12 75%,#190e1a0c 100%)}
+@media(min-width:781px){
+ .hero-v2{background-position:center 30%;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);padding-block:clamp(54px,6.8vw,94px)}
+ .hero-copy h1{margin:17px 0 18px;line-height:1.14}
+ .hero-copy .hero-desc{margin:0;max-width:36rem}
+ .hero-cta{margin:26px 0 0;min-width:181px;justify-content:space-between}
+ .hero-visual{align-self:end;align-items:flex-end;justify-content:flex-start;transform:translateY(10px)}
+ .hero-visual img{max-width:116px}
+ .reading-v2>header{margin-bottom:24px}
+}
+@media(max-width:780px){
+ .hero-v2{min-height:0;padding:0;gap:0;background:#1b121b;display:grid;grid-template-columns:minmax(0,1fr);text-align:center}
+ .hero-v2:before{display:none}
+ .hero-copy{padding:27px 20px 23px;background:linear-gradient(180deg,#211622 0%,#1a121b 100%);width:100%;max-width:none}
+ .hero-copy .eyebrow{margin:0;font-size:.71rem;letter-spacing:.12em;line-height:1.4}
+ .hero-copy h1{font-size:clamp(1.9rem,7.4vw,2.85rem);line-height:1.15;margin:12px 0 13px;letter-spacing:-.045em}
+ .hero-copy .hero-desc{font-size:clamp(.87rem,3.65vw,1.02rem);line-height:1.62;margin:0 auto;max-width:34ch;color:#eaded0}
+ .hero-cta{min-height:46px;min-width:188px;justify-content:space-between;margin:17px 0 0;padding:11px 18px;font-weight:700}
+ .hero-visual{margin:0;width:100%;min-height:clamp(208px,58vw,320px);padding:0 18px 22px;align-items:flex-end;justify-content:flex-start;transform:none;background:linear-gradient(180deg,#1a121b00 0%,#190e1a09 54%,#140d164d 100%),url('/tarot-hero.png') center 28%/cover no-repeat}
+ .hero-visual img{width:24%;max-width:86px;filter:drop-shadow(0 5px 8px #000a)}
+ .hero-visual .hero-middle{z-index:2}
+ .reading-v2{padding-top:30px}
+ .reading-v2>header{margin:0 auto 18px;padding-inline:2px}
+ .reading-v2>header .eyebrow{margin:0 0 9px;font-size:.72rem}
+ .reading-v2>header h2{font-size:clamp(1.39rem,5.9vw,1.75rem);line-height:1.25;margin:0 0 11px}
+ .reading-v2>header .reading-intro{font-size:.88rem;line-height:1.62;margin:0 auto;max-width:34ch}
+ .topic-grid{margin-top:18px}
+}
+@media(max-width:360px){
+ .hero-copy{padding:22px 14px 20px}
+ .hero-copy .hero-desc{font-size:.87rem}
+ .hero-visual{min-height:205px;padding-inline:15px}
+ .hero-visual img{max-width:73px}
+ .reading-v2>header h2{font-size:1.37rem}
+ .reading-v2>header .reading-intro{font-size:.83rem}
+}
